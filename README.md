@@ -41,7 +41,9 @@ Default, Sub Bass, PWM Lead and Res Sweep all start on **−1 Sqr**. Load a pres
 
 ## Build requirements
 
-Use a modified [Open-XY](https://github.com/etcetc000/open-xy) SDK that supports `notePriority: 13` and `autoPortamento: 16` on the Shift row. Stock SDK 1.33 lacks both features. This repository contains the machine source and presets, not the modified SDK or OP-XY firmware.
+Build with the [OneZeroOne branch of our Open-XY fork](https://github.com/wSzki/open-xy/tree/onezeroone). The [tested SDK revision is `cb4b79ac`](https://github.com/wSzki/open-xy/tree/cb4b79ac7d1bd6098044d2cb650915fda41b10ab).
+
+The stock SDK does not support the Shift controls for note priority (`notePriority: 13`) and automatic glide (`autoPortamento: 16`). Use the [pinned toolchain](https://github.com/wSzki/open-xy/blob/cb4b79ac7d1bd6098044d2cb650915fda41b10ab/docs/toolchain.md) and [local build instructions](https://github.com/wSzki/open-xy/blob/cb4b79ac7d1bd6098044d2cb650915fda41b10ab/docs/build.md) with your own OP-XY firmware.
 
 Tested in [emu-xy](https://github.com/bagofwaffles/emu-xy) with OS 1.2.1, not on hardware.
 

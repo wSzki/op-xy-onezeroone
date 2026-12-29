@@ -2,6 +2,8 @@
 
 ## 2026-12-29
 
+Pin the OneZeroOne SDK to `wSzki/open-xy@cb4b79ac`. Its OneZeroOne and Patch20 build matched the emu-xy firmware and assets byte for byte with the same toolchain and layout.
+
 Match engine initialization and the native Default preset. Set filter Env and Decay to 75% on the saw patch and leave the stock amp at full sustain. The three named presets keep their own settings.
 
 Set the four native presets to 26214 of 32767 (80%). Keep the oscillator mix, voice gain and master volume unchanged.
