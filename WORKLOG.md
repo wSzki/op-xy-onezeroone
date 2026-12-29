@@ -1,5 +1,9 @@
 # OneZeroOne worklog
 
+## 2026-12-30
+
+Pointed the tested SDK reference at `wSzki/open-xy@d519cf44`. The machine keeps its SDK 1.33 contract; sound and panel are unchanged.
+
 ## 2026-12-29
 
 Pin the OneZeroOne SDK to `wSzki/open-xy@cb4b79ac`. Its OneZeroOne and Patch20 build matched the emu-xy firmware and assets byte for byte with the same toolchain and layout.
