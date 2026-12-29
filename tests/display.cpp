@@ -38,16 +38,16 @@ int main() {
     panel.values[1] = 0x20000000;
     panel.values[2] = 0x40000000;
     panel.values[3] = 0x60000000;
-    panel.values[4] = 0x60000000;
+    panel.values[4] = 0x70000000;
     panel.values[5] = 0x20000000;
     panel.values[6] = 0x3fffffff;
     panel.values[7] = 0x50000000;
     page(1);
-    expect_row(0, {"sub type", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Gate", "63"});
+    expect_row(0, {"mode", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Gate", "63"});
     panel.values[6] = 0x40000000;
     page(0);
     expect_row(0, {"attack", "decay", "sustain", "release"}, {"13", "25", "50", "75"});
-    expect_row(8, {"sub type", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Env", "63"});
+    expect_row(8, {"mode", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Env", "63"});
     page(1);
     assert(!std::strcmp(frame.header[2], "Env"));
     panel.held = 0;
@@ -65,7 +65,7 @@ int main() {
     assert(frame.nodes[0].y == 0);
 
     // All faders share the same travel, with each cap, lip and stripe moving together.
-    const int x[] = {24, 59, 86, 113, 181, 214, 244, 273, 302, 372, 400, 429, 458};
+    const int x[] = {24, 52, 80, 108, 181, 214, 244, 273, 302, 372, 400, 429, 458};
     auto& p = input.slots;
     auto& s = panel.values;
     opxy::i32* controls[] = {&p[7], &p[5], &p[4], &p[6], &p[3], &p[0], &p[1],
@@ -95,14 +95,23 @@ int main() {
     auto check_switch = [&](unsigned slot, int value, unsigned node, int y) {
         s[slot] = value;
         page(0);
-        assert(frame.nodes[node].x == (node == 47 ? 136 : 337) * unit);
+        assert(frame.nodes[node].x == (slot == 4 ? 134 : 337) * unit);
         assert(frame.nodes[node + 1].x == frame.nodes[node].x);
         assert(frame.nodes[node].y == y * unit && frame.nodes[node + 1].y == y * unit);
     };
-    check_switch(4, 0x2aaaffff, 47, 109);
-    check_switch(4, 0x2aab0000, 47, 145);
-    check_switch(4, 0x5555ffff, 47, 145);
-    check_switch(4, 0x55560000, 47, 181);
+    const char* names[] = {"HI", "LO", "-1 Sqr", "-2 Sqr", "-2 Pls"};
+    const int type_y[] = {151, 151, 151, 176, 201};
+    const int prio_y[] = {90, 106, 98, 98, 98};
+    panel.held = 1;
+    for (int i = 0; i < 5; ++i) {
+        const int value = (0x7fffffff / 5) * i + (0x7fffffff / 10);
+        check_switch(4, value, 47, type_y[i]);
+        check_switch(4, value, 52, prio_y[i]);
+        assert(frame.nodes[53].shade == (i < 2 ? 0u : 1u));
+        page(1);
+        assert(!std::strcmp(frame.header[0], names[i]));
+    }
+    panel.held = 0;
     check_switch(6, 0x3fffffff, 49, 114);
     check_switch(6, 0x40000000, 49, 90);
 

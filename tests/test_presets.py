@@ -20,7 +20,8 @@ class NativePresets(unittest.TestCase):
         self.assertEqual([p['id'] for p in self.definition['parameters']],
                          ['cutoff', 'reso', 'env_amt', 'noise', 'saw', 'pulse', 'sub', 'width'])
         self.assertEqual([p['id'] for p in self.definition['shift']],
-                         ['attack', 'decay', 'sustain', 'release', 'sub_type', 'portamento', 'vca', 'key_trk'])
+                         ['attack', 'decay', 'sustain', 'release', 'mode', 'portamento', 'vca', 'key_trk'])
+        self.assertEqual(self.definition['resources']['notePriority'], 13)
         self.assertEqual(self.definition['resources']['autoPortamento'], 14)
 
     def test_picker_loads_the_same_main_and_shift_controls_as_the_workbench(self):
@@ -30,10 +31,10 @@ class NativePresets(unittest.TestCase):
         self.assertEqual(self.definition['id'], 'onezeroone')
         # Fixed Q15 preimages for eight seven-bit Shift fields packed across four words.
         shift_preimages = {
-            'default': [3072, 1157, 416, 224],
-            'sub-bass': [3072, 1157, 416, 224],
-            'pwm-lead': [20096, 1063, 416, 0],
-            'res-sweep': [4608, 1558, 4512, 0],
+            'default': [3072, 17541, 416, 224],
+            'sub-bass': [3072, 17541, 416, 224],
+            'pwm-lead': [20096, 17447, 416, 0],
+            'res-sweep': [4608, 17942, 4512, 0],
         }
         for name, shift_words in shift_preimages.items():
             patch = patches[name]
@@ -54,6 +55,7 @@ class NativePresets(unittest.TestCase):
             with self.subTest(preset=name):
                 self.assertEqual(doc['engine']['params'][3], 0)  # noise, not the old Porta Time slot
                 bits = sum(word << (15 * word_index) for word_index, word in enumerate(doc['regions'][0]['params']))
+                self.assertEqual((bits >> (7 * 4)) & 0x7f, 2)  # -1 square, latest note
                 self.assertEqual((bits >> (7 * 5)) & 0x7f, 13)  # AUTO 0.125 at its nearest Shift step
                 self.assertEqual(doc['engine']['playmode'], 'legato')
                 self.assertEqual(doc['engine']['portamento.amount'], 0)

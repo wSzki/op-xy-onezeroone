@@ -2,8 +2,12 @@
 #pragma once
 #include <opxy/types.hpp>
 namespace onezeroone {
-inline opxy::u32 choice(opxy::i32 word) {
-    return ((static_cast<opxy::u32>(word) >> 16) * 3u) >> 15;
+enum Mode : opxy::u32 { High, Low, SquareDownOne, SquareDownTwo, PulseDownTwo };
+inline Mode mode(opxy::i32 word) {
+    return static_cast<Mode>(((static_cast<opxy::u32>(word) >> 16) * 5u) >> 15);
+}
+inline opxy::u32 subType(Mode m) {
+    return m <= SquareDownOne ? 0u : m - SquareDownOne;
 }
 inline bool vcaIsEnv(opxy::i32 word) { return word >= 0x40000000; }
 }

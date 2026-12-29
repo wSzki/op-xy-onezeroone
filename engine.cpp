@@ -42,7 +42,7 @@ inline Patch controls(opxy::Parameters p) {
     c.s = (s + ((s * (127 - s) * 29) >> 12)) * (one / 127);
     c.r = table::releaseK[cc(p[11])];
     c.track = cc(p[15]) * 256 / 127;
-    const u32 sub = choice(p[12]);
+    const u32 sub = subType(mode(p[12]));
     c.subShift = sub == 0 ? 1u : 2u;
     c.subWidth = sub == 2 ? 0x40000000u : 0x80000000u;
     c.noise = cc(p[3]) * 6;

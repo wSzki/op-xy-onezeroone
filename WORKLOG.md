@@ -2,6 +2,10 @@
 
 ## 2026-12-29
 
+Mode uses the existing Shift slot. PRIO sits above TYPE to match encoder order. The SDK routes the winning pitch before glide. The factory bank now stores enum index 2 for the original −1 square sound.
+
+Width, Pulse, Saw and Sub use 28-pixel spacing. The extra five pixels between Sub and Noise give PRIO and TYPE more room on both sides.
+
 Recovered the December 12 source and its matching SDK with AUTO support. The original dual build with Patch20 played both tracks in emu-xy. Portamento shares the VCA column with the two-position switch so all thirteen faders have equal travel. Keep both normal and Shift settings visible.
 
 Verified the charcoal panel and its final lettering and shading in emu-xy at rest and at both control limits. The artwork uses the same control positions and firmware as the previous panel.

@@ -1,8 +1,8 @@
 # OneZeroOne
 
-![OneZeroOne in emu-xy: oscillator, mixer, filter, VCA and envelope controls](assets/onezeroone.png)
+<img src="assets/onezeroone.png" width="720" alt="OneZeroOne in emu-xy, with PRIO above TYPE between the Sub and Noise faders">
 
-An SH-101-inspired synth for the OP-XY. Mix saw, pulse, sub and noise through a four-pole low-pass filter. The panel shows all 16 settings, whichever page you're editing.
+OneZeroOne is an SH-101-inspired synth for the OP-XY. Mix saw, pulse, sub and noise through a four-pole low-pass filter. The panel shows all 16 settings on every page.
 
 ## Controls
 
@@ -13,15 +13,33 @@ On M1, press any encoder to switch pages. Hold Shift to edit the second row of c
 | 1 | Cutoff | Resonance | Envelope amount | Noise |
 | 2 | Saw | Pulse | Sub | Pulse width |
 | Shift + 1 | Attack | Decay | Sustain | Release |
-| Shift + 2 | Sub type | Porta Time | VCA | Key tracking |
+| Shift + 2 | Mode | Porta Time | VCA | Key tracking |
+
+### Mode: note priority and sub waveform
+
+On M1 page 2, hold Shift and turn encoder 1. **PRIO** and **TYPE** show the two settings that change together.
+
+| Mode | Which key plays in Mono and Legato | Sub oscillator |
+| --- | --- | --- |
+| HI | Highest held key | Square, one octave down |
+| LO | Lowest held key | Square, one octave down |
+| −1 Sqr | Last key pressed | Square, one octave down |
+| −2 Sqr | Last key pressed | Square, two octaves down |
+| −2 Pls | Last key pressed | Pulse, two octaves down |
+
+Priority affects the whole synth, even with the Sub fader at zero. Release the sounding key and the same rule selects the next held key. PRIO dims for last-note priority. In Poly, all held keys play independently.
+
+### Glide and amplifier
 
 Overlap notes to glide. Detached notes start at pitch. Set **Porta Time** to zero to turn glide off. **Gate** holds the level until note-off. **Env** gives the amplifier and filter the same ADSR envelope.
 
-Four presets are included: Default, Sub Bass, PWM Lead and Res Sweep. PWM Lead uses the OP-XY's M4 LFO to modulate pulse width.
+## Presets
+
+Default, Sub Bass, PWM Lead and Res Sweep all start on **−1 Sqr**. PWM Lead uses the M4 LFO to modulate pulse width.
 
 ## Build requirements
 
-This machine needs an [Open-XY](https://github.com/etcetc000/open-xy) SDK with support for automatic portamento on Shift controls (`autoPortamento: 14`). The original SDK 1.33 only accepts normal controls. The modified SDK and stock firmware are not included.
+Use a modified [Open-XY](https://github.com/etcetc000/open-xy) SDK that supports `notePriority: 13` and `autoPortamento: 14` on the Shift row. Stock SDK 1.33 lacks both features. This repository contains the machine source and presets, not the modified SDK or OP-XY firmware.
 
 Tested in [emu-xy](https://github.com/bagofwaffles/emu-xy) with OS 1.2.1, not on hardware.
 
