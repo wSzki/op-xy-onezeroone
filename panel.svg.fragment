@@ -1,0 +1,129 @@
+<g id="onezeroone_panel">
+  <!-- Two-page header geometry follows the Open-XY convention (LICENSE.Open-XY). -->
+  <path d="M0 0 L480 0 L480 38 L0 38 Z" fill="#000000"/>
+  <path id="onezeroone_node_0" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#000000" stroke="#000000" stroke-width="0.5"/>
+  <path id="onezeroone_node_1" transform="matrix(1 0 0 1 60 0)" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#323232" stroke="#323232" stroke-width="0.5"/>
+  <path id="onezeroone_node_2" transform="matrix(1 0 0 1 120 0)" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#4B4B4B" stroke="#4B4B4B" stroke-width="0.5"/>
+  <path id="onezeroone_node_3" transform="matrix(1 0 0 1 180 0)" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#646464" stroke="#646464" stroke-width="0.5"/>
+  <path id="onezeroone_node_4" transform="matrix(1 0 0 1 240 0)" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#7D7D7D" stroke="#7D7D7D" stroke-width="0.5"/>
+  <path id="onezeroone_node_5" transform="matrix(1 0 0 1 300 0)" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#969696" stroke="#969696" stroke-width="0.5"/>
+  <path id="onezeroone_node_6" transform="matrix(1 0 0 1 360 0)" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#AFAFAF" stroke="#AFAFAF" stroke-width="0.5"/>
+  <path id="onezeroone_node_7" transform="matrix(1 0 0 1 420 0)" d="M0 0 L60 0 L60 20 L0 20 Z" fill="#CDCDCD" stroke="#CDCDCD" stroke-width="0.5"/>
+  <text id="onezeroone_text_0" transform="matrix(1 0 0 1 5 10)" fill="#CBCBCB" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_1" transform="matrix(1 0 0 1 125 10)" fill="#CBCBCB" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_2" transform="matrix(1 0 0 1 245 10)" fill="#000000" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_3" transform="matrix(1 0 0 1 365 10)" fill="#000000" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_4" transform="matrix(1 0 0 1 65 17.4)" fill="#CBCBCB" font-family="UniversNextPro-Light" font-size="20px">-</text>
+  <text id="onezeroone_text_5" transform="matrix(1 0 0 1 185 17.4)" fill="#CBCBCB" font-family="UniversNextPro-Light" font-size="20px">-</text>
+  <text id="onezeroone_text_6" transform="matrix(1 0 0 1 305 17.4)" fill="#000000" font-family="UniversNextPro-Light" font-size="20px">-</text>
+  <text id="onezeroone_text_7" transform="matrix(1 0 0 1 425 17.4)" fill="#000000" font-family="UniversNextPro-Light" font-size="20px">-</text>
+  <text id="onezeroone_text_8" transform="matrix(1 0 0 1 5 33)" fill="#5A5A5A" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_9" transform="matrix(1 0 0 1 125 33)" fill="#5A5A5A" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_10" transform="matrix(1 0 0 1 245 33)" fill="#5A5A5A" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_11" transform="matrix(1 0 0 1 365 33)" fill="#5A5A5A" font-family="UniversNextPro-Light" font-size="10px">-</text>
+  <text id="onezeroone_text_12" transform="matrix(1 0 0 1 65 33)" fill="#707070" font-family="UniversNextPro-Light" font-size="13px">-</text>
+  <text id="onezeroone_text_13" transform="matrix(1 0 0 1 185 33)" fill="#707070" font-family="UniversNextPro-Light" font-size="13px">-</text>
+  <text id="onezeroone_text_14" transform="matrix(1 0 0 1 305 33)" fill="#707070" font-family="UniversNextPro-Light" font-size="13px">-</text>
+  <text id="onezeroone_text_15" transform="matrix(1 0 0 1 425 33)" fill="#707070" font-family="UniversNextPro-Light" font-size="13px">-</text>
+
+  <path fill="#3B3B3B" d="M0 40 H480 V220 H0 Z"/>
+  <!-- Compact drawn capitals keep the round shoulders and counters at display size. -->
+  <path fill="none" stroke="#737373" stroke-width="1" d="M45 52 H94 M148 52 H239 M277 52 H317 M357 52 H395 M435 52 H469"/>
+  <path fill="#E8E8E8" d="M10 47 H12.4 L15 54.7 L17.6 47 H20 L16.2 57 H13.8 Z M30 50.5 H27.7 C27.4 49.2 26.6 48.6 25.3 48.6 C23.5 48.6 22.6 50 22.6 52 C22.6 54.1 23.5 55.4 25.3 55.4 C26.7 55.4 27.5 54.6 27.8 53.2 H30 C29.7 55.8 28 57.2 25.3 57.2 C22.2 57.2 20.3 55.1 20.3 52 C20.3 48.9 22.3 46.8 25.3 46.8 C27.9 46.8 29.6 48.1 30 50.5 Z M36 46.8 C39 46.8 41 48.9 41 52 C41 55.1 39 57.2 36 57.2 C33 57.2 31 55.1 31 52 C31 48.9 33 46.8 36 46.8 Z M36 48.6 C34.2 48.6 33.3 50 33.3 52 C33.3 54 34.2 55.4 36 55.4 C37.8 55.4 38.7 54 38.7 52 C38.7 50 37.8 48.6 36 48.6 Z"/>
+  <path fill="#E8E8E8" d="M100 57 V47 H103.2 L105.7 54 L108.2 47 H111.4 V57 H109.3 V49.9 L106.8 57 H104.7 L102.1 49.9 V57 Z M113.4 47 H115.7 V57 H113.4 Z M117 47 H119.7 L121.8 50.4 L124 47 H126.6 L123.1 51.8 L126.8 57 H124 L121.7 53.4 L119.4 57 H116.8 L120.4 51.8 Z M128 47 H135.5 V48.9 H130.2 V51 H135.1 V52.8 H130.2 V55.1 H135.6 V57 H128 Z M137 57 V47 H141.8 C144 47 145.3 48 145.3 49.9 C145.3 51.2 144.6 52 143.5 52.4 C144.4 52.7 144.9 53.3 145 54.5 L145.4 57 H143.1 L142.8 54.9 C142.7 53.7 142.2 53.3 141 53.3 H139.2 V57 Z M139.2 48.8 V51.5 H141.5 C142.5 51.5 143 51 143 50.1 C143 49.2 142.5 48.8 141.5 48.8 Z"/>
+  <path fill="#E8E8E8" d="M244 47 H246.4 L249 54.7 L251.6 47 H254 L250.2 57 H247.8 Z M264 50.5 H261.7 C261.4 49.2 260.6 48.6 259.3 48.6 C257.5 48.6 256.6 50 256.6 52 C256.6 54.1 257.5 55.4 259.3 55.4 C260.7 55.4 261.5 54.6 261.8 53.2 H264 C263.7 55.8 262 57.2 259.3 57.2 C256.2 57.2 254.3 55.1 254.3 52 C254.3 48.9 256.3 46.8 259.3 46.8 C261.9 46.8 263.6 48.1 264 50.5 Z M265.5 47 H272.8 V48.9 H267.7 V51.3 H272.2 V53.2 H267.7 V57 H265.5 Z"/>
+  <path fill="#E8E8E8" d="M322 47 H324.4 L327 54.7 L329.6 47 H332 L328.2 57 H325.8 Z M342 50.5 H339.7 C339.4 49.2 338.6 48.6 337.3 48.6 C335.5 48.6 334.6 50 334.6 52 C334.6 54.1 335.5 55.4 337.3 55.4 C338.7 55.4 339.5 54.6 339.8 53.2 H342 C341.7 55.8 340 57.2 337.3 57.2 C334.2 57.2 332.3 55.1 332.3 52 C332.3 48.9 334.3 46.8 337.3 46.8 C339.9 46.8 341.6 48.1 342 50.5 Z M342.5 57 L346.3 47 H349 L352.8 57 H350.4 L349.7 54.9 H345.6 L344.9 57 Z M346.2 53.1 H349.1 L347.6 49 Z"/>
+  <path fill="#E8E8E8" d="M401 47 H408.5 V48.9 H403.2 V51 H408.1 V52.8 H403.2 V55.1 H408.6 V57 H401 Z M410.3 57 V47 H412.6 L416.9 53.6 V47 H419 V57 H416.7 L412.4 50.4 V57 Z M420.2 47 H422.6 L425.2 54.7 L427.8 47 H430.2 L426.4 57 H424 Z"/>
+  <text transform="matrix(1 0 0 1 10 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">WIDTH</text>
+  <path fill="none" stroke="#DADADA" stroke-width="1.5" d="M51 74 H54 V67 H59 V74 H64 V67 H68"/>
+  <path fill="none" stroke="#DADADA" stroke-width="1.5" d="M78 74 L86 67 V74 L94 67 V74"/>
+  <text transform="matrix(1 0 0 1 105 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">SUB</text>
+  <text transform="matrix(1 0 0 1 131 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">TYPE</text>
+  <text transform="matrix(1 0 0 1 168 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">NOISE</text>
+  <text transform="matrix(1 0 0 1 203 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">FREQ</text>
+  <text transform="matrix(1 0 0 1 236 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">RES</text>
+  <text transform="matrix(1 0 0 1 265 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">ENV</text>
+  <text transform="matrix(1 0 0 1 293 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">KYB</text>
+  <text transform="matrix(1 0 0 1 369 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">A</text>
+  <text transform="matrix(1 0 0 1 397 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">D</text>
+  <text transform="matrix(1 0 0 1 426 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">S</text>
+  <text transform="matrix(1 0 0 1 455 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">R</text>
+
+  <!-- Five silk-screen marks, with narrow half divisions. -->
+  <path fill="none" stroke="#777777" stroke-width="1" d="M13 85 H35 M13 115 H35 M13 145 H35 M13 175 H35 M13 205 H35 M48 85 H70 M48 115 H70 M48 145 H70 M48 175 H70 M48 205 H70 M75 85 H97 M75 115 H97 M75 145 H97 M75 175 H97 M75 205 H97 M102 85 H124 M102 115 H124 M102 145 H124 M102 175 H124 M102 205 H124 M170 85 H192 M170 115 H192 M170 145 H192 M170 175 H192 M170 205 H192"/>
+  <path fill="none" stroke="#777777" stroke-width="1" d="M203 85 H225 M203 115 H225 M203 145 H225 M203 175 H225 M203 205 H225 M233 85 H255 M233 115 H255 M233 145 H255 M233 175 H255 M233 205 H255 M262 85 H284 M262 115 H284 M262 145 H284 M262 175 H284 M262 205 H284 M291 85 H313 M291 115 H313 M291 145 H313 M291 175 H313 M291 205 H313"/>
+  <path fill="none" stroke="#777777" stroke-width="1" d="M361 85 H383 M361 115 H383 M361 145 H383 M361 175 H383 M361 205 H383 M389 85 H411 M389 115 H411 M389 145 H411 M389 175 H411 M389 205 H411 M418 85 H440 M418 115 H440 M418 145 H440 M418 175 H440 M418 205 H440 M447 85 H469 M447 115 H469 M447 145 H469 M447 175 H469 M447 205 H469"/>
+  <path fill="none" stroke="#606060" stroke-width="1" d="M17 100 H31 M17 130 H31 M17 160 H31 M17 190 H31 M52 100 H66 M52 130 H66 M52 160 H66 M52 190 H66 M79 100 H93 M79 130 H93 M79 160 H93 M79 190 H93 M106 100 H120 M106 130 H120 M106 160 H120 M106 190 H120 M174 100 H188 M174 130 H188 M174 160 H188 M174 190 H188 M207 100 H221 M207 130 H221 M207 160 H221 M207 190 H221 M237 100 H251 M237 130 H251 M237 160 H251 M237 190 H251 M266 100 H280 M266 130 H280 M266 160 H280 M266 190 H280 M295 100 H309 M295 130 H309 M295 160 H309 M295 190 H309 M365 100 H379 M365 130 H379 M365 160 H379 M365 190 H379 M393 100 H407 M393 130 H407 M393 160 H407 M393 190 H407 M422 100 H436 M422 130 H436 M422 160 H436 M422 190 H436 M451 100 H465 M451 130 H465 M451 160 H465 M451 190 H465"/>
+  <path fill="none" stroke="#515151" stroke-width="6" d="M25 82 V210 M60 82 V210 M87 82 V210 M114 82 V210 M182 82 V210 M215 82 V210 M245 82 V210 M274 82 V210 M303 82 V210 M373 82 V210 M401 82 V210 M430 82 V210 M459 82 V210"/>
+  <path fill="none" stroke="#101010" stroke-width="6" d="M24 81 V209 M59 81 V209 M86 81 V209 M113 81 V209 M181 81 V209 M214 81 V209 M244 81 V209 M273 81 V209 M302 81 V209 M372 81 V209 M400 81 V209 M429 81 V209 M458 81 V209"/>
+
+  <!-- Low light from the upper left. The dark lower edge is the foot, not a second tick. -->
+  <path id="onezeroone_node_8" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_9" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_10" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_11" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_12" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_13" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_14" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_15" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_16" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_17" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_18" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_19" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_20" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_21" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_22" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_23" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_24" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_25" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_26" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_27" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_28" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_29" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_30" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_31" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_32" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_33" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_34" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_35" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_36" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_37" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_38" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_39" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_40" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_41" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_42" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_43" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+  <path id="onezeroone_node_44" fill="#080808" stroke="#272727" stroke-width="2.5" d="M-9 -6 H10 L12 10 L10 13 H-7 L-9 11 Z"/>
+  <path id="onezeroone_node_45" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
+  <path id="onezeroone_node_46" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
+
+  <!-- Sub type and VCA mode. -->
+  <path fill="#101010" d="M131 101 H141 V189 H131 Z"/>
+  <text transform="matrix(1 0 0 1 151 106)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-1</text>
+  <path fill="none" stroke="#DADADA" stroke-width="1" d="M146 115 H150 V110 H155 V115 H160 V110 H164"/>
+  <text transform="matrix(1 0 0 1 151 142)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-2</text>
+  <path fill="none" stroke="#DADADA" stroke-width="1" d="M146 151 H150 V146 H155 V151 H160 V146 H164"/>
+  <text transform="matrix(1 0 0 1 151 178)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-2</text>
+  <path fill="none" stroke="#DADADA" stroke-width="1" d="M146 187 H150 V182 H152 V187 H160 V182 H162 V187 H164"/>
+  <path id="onezeroone_node_47" fill="#141414" stroke="#494949" stroke-width="1" d="M-7 8 V-7 H7 V8 M-6 -6 H6 M-6 -4 H6 M-6 4 H6 M-6 6 H6"/>
+  <path id="onezeroone_node_48" fill="#F2F2F2" d="M-6 -1 H6 V1 H-6 Z"/>
+  <text transform="matrix(1 0 0 1 328 74)" fill="#EAEAEA" font-family="UniversNextPro-Light" font-size="9px">ENV</text>
+  <path fill="#101010" d="M332 81 H342 V123 H332 Z"/>
+  <path id="onezeroone_node_49" fill="#141414" stroke="#494949" stroke-width="1" d="M-7 8 V-7 H7 V8 M-6 -6 H6 M-6 -4 H6 M-6 4 H6 M-6 6 H6"/>
+  <path id="onezeroone_node_50" fill="#F2F2F2" d="M-6 -1 H6 V1 H-6 Z"/>
+  <text transform="matrix(1 0 0 1 325 134)" fill="#EAEAEA" font-family="UniversNextPro-Light" font-size="9px">GATE</text>
+  <text transform="matrix(1 0 0 1 323 158)" fill="#F0F0F0" font-family="UniversNextPro-Light" font-size="8px">PORTA</text>
+  <path fill="none" stroke="#C6C6C6" stroke-width="1.2" d="M324 197 L326 195 M319 189 L322 188 M319 179 L322 180 M324 171 L326 173 M332 166 L333 169 M342 166 L341 169 M350 171 L348 173 M355 179 L352 180 M355 189 L352 188 M350 197 L348 195"/>
+  <circle cx="339" cy="189" r="16" fill="#313131"/>
+  <circle cx="339" cy="188" r="15.5" fill="#272727"/>
+  <circle cx="338.5" cy="187" r="15" fill="#1B1B1B"/>
+  <circle cx="338" cy="186" r="14.5" fill="#0A0A0A"/>
+  <circle cx="337" cy="184" r="14" fill="#323232"/>
+  <circle cx="336.5" cy="183.5" r="13.5" fill="#535353"/>
+  <circle cx="337" cy="184" r="13" fill="#121212"/>
+  <circle cx="336.5" cy="183.5" r="11.5" fill="#1D1D1D"/>
+  <circle cx="336" cy="183" r="10.5" fill="#242424"/>
+  <path id="onezeroone_node_51" fill="#F2F2F2" d="M-1.3 -14 H1.3 V-5 H-1.3 Z"/>
+  <circle id="onezeroone_palette_0" cx="640" cy="0" r="1" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1"/>
+</g>

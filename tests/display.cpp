@@ -1,0 +1,143 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#include "../display.cpp"
+#include <cassert>
+#include <cstring>
+
+namespace { opxy::draw::ShiftRow panel; }
+extern "C" const opxy::draw::ShiftRow* opxy_synth_shift(opxy::u32) { return &panel; }
+
+int main() {
+    onezeroone::DisplayState state;
+    opxy::draw::Input input{};
+    onezeroone::Frame frame{};
+    onezeroone::display_reset(state);
+    input.reduced_motion = 1;
+    input.slots[3] = 0x10000000;
+    input.slots[7] = 0x40000000;
+    auto page = [&](unsigned n) {
+        panel.line = n;
+        for (unsigned i = 0; i < 4; ++i) input.shown[i] = static_cast<opxy::u8>(4 * n + i);
+        onezeroone::display(state, input, frame);
+    };
+
+    auto expect_row = [&](unsigned title, const char* const (&labels)[4], const char* const (&values)[4]) {
+        for (unsigned i = 0; i < 4; ++i) {
+            assert(!std::strcmp(frame.texts[title + i].chars, labels[i]));
+            assert(!std::strcmp(frame.texts[title + 4 + i].chars, values[i]));
+            if (title == 0) assert(!std::strcmp(frame.header[i], values[i]));
+        }
+    };
+
+    page(0);
+    expect_row(0, {"cutoff", "reso", "env amt", "noise"}, {"0", "0", "0", "13"});
+    page(1);
+    expect_row(0, {"saw", "pulse", "sub", "width"}, {"0", "0", "0", "50"});
+
+    panel.held = 1;
+    panel.values[0] = 0x10000000;
+    panel.values[1] = 0x20000000;
+    panel.values[2] = 0x40000000;
+    panel.values[3] = 0x60000000;
+    panel.values[4] = 0x60000000;
+    panel.values[5] = 0x20000000;
+    panel.values[6] = 0x3fffffff;
+    panel.values[7] = 0x50000000;
+    page(1);
+    expect_row(0, {"sub type", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Gate", "63"});
+    panel.values[6] = 0x40000000;
+    page(0);
+    expect_row(0, {"attack", "decay", "sustain", "release"}, {"13", "25", "50", "75"});
+    expect_row(8, {"sub type", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Env", "63"});
+    page(1);
+    assert(!std::strcmp(frame.header[2], "Env"));
+    panel.held = 0;
+    page(1);
+    expect_row(0, {"saw", "pulse", "sub", "width"}, {"0", "0", "0", "50"});
+
+    using opxy::draw::unit;
+    input = {};
+    panel = {};
+    // Exercise both pages with transitions enabled on the host.
+    page(0);
+    page(1);
+    assert(frame.nodes[0].y == 18 * unit);
+    page(0);
+    assert(frame.nodes[0].y == 0);
+
+    // All faders share the same travel, with each cap, lip and stripe moving together.
+    const int x[] = {24, 59, 86, 113, 181, 214, 244, 273, 302, 372, 400, 429, 458};
+    auto& p = input.slots;
+    auto& s = panel.values;
+    opxy::i32* controls[] = {&p[7], &p[5], &p[4], &p[6], &p[3], &p[0], &p[1],
+                             &p[2], &s[7], &s[0], &s[1], &s[2], &s[3]};
+    auto expect_faders = [&](opxy::i32 value, int expected_y) {
+        for (unsigned k = 0; k < 13; ++k) *controls[k] = value;
+        for (unsigned held = 0; held < 2; ++held) {
+            panel.held = held;
+            for (unsigned line = 0; line < 2; ++line) {
+                page(line);
+                for (unsigned i = 0; i < 39; ++i) {
+                    const auto& n = frame.nodes[8 + i];
+                    assert(n.x == x[i / 3] * unit);
+                    assert(n.y == expected_y * unit);
+                }
+            }
+        }
+    };
+    expect_faders(0, 205);
+    expect_faders(0x20000000, 175);
+    expect_faders(0x40000000, 145);
+    expect_faders(0x60000000, 115);
+    expect_faders(0x7fffffff, 85);
+    for (unsigned k = 0; k < 13; ++k) *controls[k] = 0;
+    panel.held = 0;
+
+    auto check_switch = [&](unsigned slot, int value, unsigned node, int y) {
+        s[slot] = value;
+        page(0);
+        assert(frame.nodes[node].x == (node == 47 ? 136 : 337) * unit);
+        assert(frame.nodes[node + 1].x == frame.nodes[node].x);
+        assert(frame.nodes[node].y == y * unit && frame.nodes[node + 1].y == y * unit);
+    };
+    check_switch(4, 0x2aaaffff, 47, 109);
+    check_switch(4, 0x2aab0000, 47, 145);
+    check_switch(4, 0x5555ffff, 47, 145);
+    check_switch(4, 0x55560000, 47, 181);
+    check_switch(6, 0x3fffffff, 49, 114);
+    check_switch(6, 0x40000000, 49, 90);
+
+    const auto& dial = frame.nodes[51];
+    assert(dial.x == 337 * unit && dial.y == 184 * unit);
+    assert(dial.cos < 0 && dial.sin < 0);
+    s[5] = 0x40000000;
+    p[0] = 0x40000000;
+    for (unsigned env = 0; env < 2; ++env) {
+        s[6] = env ? 0x40000000 : 0x3fffffff;
+        page(env);
+        const auto& vca = frame.nodes[49];
+        assert(vca.x == 337 * unit && frame.nodes[50].x == 337 * unit);
+        assert(vca.y == (env ? 90 : 114) * unit);
+        assert(frame.nodes[50].y == vca.y);
+        assert(dial.x == vca.x && dial.y == 184 * unit && dial.y > vca.y);
+        assert(dial.cos == unit && dial.sin == 0);
+    }
+    assert(frame.nodes[23].y == 145 * unit);
+    assert(frame.nodes[8].y == 205 * unit);
+    s[5] = 0x7fffffff;
+    page(0);
+    assert(dial.cos < 0 && dial.sin > 0);
+    assert(frame.nodes[20].y == 205 * unit);
+
+    // Neither time nor note activity moves the controls.
+    const auto resting = frame;
+    input.held_notes = 2;
+    input.note_serial = 2;
+    input.elapsed = 154;
+    page(0);
+    assert(!std::memcmp(resting.nodes, frame.nodes, sizeof frame.nodes));
+    input.held_notes = 0;
+    input.note_off_serial = 2;
+    panel.held = 1;
+    page(0);
+    assert(!std::memcmp(resting.nodes, frame.nodes, sizeof frame.nodes));
+}

@@ -1,0 +1,16 @@
+OneZeroOne is an unofficial synth inspired by the Roland SH-101 analog synth.
+It is licensed under GPL-3.0-only (LICENSE).
+
+The oscillator discontinuity kernel, shaped white noise, two-stage saturated filter,
+filter-envelope and modulation laws, and seven lookup tables adapt work by Andrew GG,
+Copyright (C) 2026. Source: S1Vave, https://github.com/AndrewGG88/S1Vave,
+revision e8370184f85b05f7c50f7e9f65cb3f6b69642d30: firmware/src/obv_dsp.h,
+firmware/src/obv_engine.h, firmware/gen/obv_tables.h and tools/gen_tables.py.
+The Open-XY port changes the note lifecycle, oscillator phase input, state ownership,
+control layout, level bounds and usable encoder ranges. The presets and event score
+are original. The simulator binary and its preset bank are NOT distributed here.
+
+The two-row stock header artwork convention and header API are from the Open-XY SDK,
+Copyright (c) 2026 Open-XY contributors, licensed under MIT (LICENSE.Open-XY).
+The grayscale synth panel is original artwork. The SDK license does not
+relicense the adapted DSP. No affiliation with Roland or Teenage Engineering.

@@ -1,0 +1,264 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Adapted from S1Vave obv_dsp.h / obv_engine.h, Copyright (C) 2026 Andrew GG.
+// The SDK supplies pitch; stock still applies its own amplitude and velocity after render.
+#include "core.h"
+#include "settings.h"
+#include "tables.h"
+#include <opxy/divide.hpp>
+#include <opxy/q31.hpp>
+
+namespace onezeroone {
+namespace dsp {
+static_assert((-3 >> 1) == -2, "Fixed-point products require arithmetic right shift");
+static const i32 one = 1 << 24;
+static const i32 unityGain = 1 << 14;
+inline i32 limit(i32 x, i32 lo, i32 hi) { return x < lo ? lo : x > hi ? hi : x; }
+inline i32 cc(i32 word) { return word >> 24; }  // normalized positive Q31 -> 0..127
+
+struct Patch {
+    i32 cut, damping, depth, track, a, d, s, r;
+    i32 sawAndPulse, pulse, sub, noise;
+    u32 width, subShift, subWidth;
+    bool vcaEnv;
+};
+inline Patch controls(opxy::Parameters p) {
+    Patch c;
+    const i32 cut = cc(p[0]);
+    c.cut = table::cutoff[cut];
+    // The donor's 2x resonance control tops out at CC 64. Use its active
+    // 8192..-208 damping curve over the *whole* encoder, not half an encoder.
+    c.damping = 8192 - (((p[1] >> 16) * 8400 + 16384) >> 15);
+    c.depth = cc(p[2]);
+    if (cut < 32) c.depth = c.depth * (75 + ((52 * cut) >> 5)) / 127;
+    if (c.depth > 80) c.depth = 80 + (c.depth - 80) * 6 / 8;
+    c.depth *= 244;
+    c.pulse = cc(p[5]); c.sawAndPulse = cc(p[4]) + c.pulse;
+    c.sub = cc(p[6]) * 7 / 4;
+    // Direct duty, 50% down to 5%, including when stock modulates the normal Width knob.
+    c.width = 0x80000000u - (static_cast<u32>(p[7]) >> 16) * 58928u;
+    c.a = table::attackK[cc(p[8])];
+    c.d = table::decayK[cc(p[9])];
+    const i32 s = cc(p[10]);
+    c.s = (s + ((s * (127 - s) * 29) >> 12)) * (one / 127);
+    c.r = table::releaseK[cc(p[11])];
+    c.track = cc(p[15]) * 256 / 127;
+    const u32 sub = choice(p[12]);
+    c.subShift = sub == 0 ? 1u : 2u;
+    c.subWidth = sub == 2 ? 0x40000000u : 0x80000000u;
+    c.noise = cc(p[3]) * 6;
+    c.vcaEnv = vcaIsEnv(p[14]);
+    return c;
+}
+
+// K is Q24, at most 3,564,300. K * 128 fits signed Q31, so the SDK's
+// truncating native multiply returns exactly floor(delta * K / 2^24).
+inline i32 envelopeStep(i32 delta, i32 k) { return opxy::q31::multiply(delta, k * 128); }
+inline void tickEnvelope(Voice& v, const Patch& c) {
+    switch (v.stage) {
+    case attack:
+        v.envelope += envelopeStep(one + (one * 3 / 8) - v.envelope, c.a);
+        if (v.envelope >= one) { v.envelope = one; v.stage = decay; }
+        break;
+    case decay:
+        v.envelope += envelopeStep(c.s - v.envelope, c.d) - 16;
+        if (v.envelope <= c.s + 64) { v.envelope = c.s; v.stage = sustain; }
+        break;
+    case sustain: v.envelope = c.s; break;
+    case release_stage:
+        v.envelope += envelopeStep(-v.envelope, c.r) - 32;
+        if (v.envelope < 2048) { v.envelope = 0; v.stage = envelope_idle; }
+        break;
+    default: break;
+    }
+}
+
+// Semitones in Q8 relative to middle C. Interpolate log2 on a normalized
+// mantissa; powers of two differ by exactly twelve semitones, also on slides.
+inline i32 relativePitch(u32 step) {
+    static const opxy::u16 semis[17] = {0,269,522,762,989,1205,1411,1608,1797,1978,2152,2319,2480,2636,2786,2931,3072};
+    u32 normalized = step | 1u, leading = 0;
+    if (!(normalized >> 16)) { normalized <<= 16; leading += 16; }
+    if (!(normalized >> 24)) { normalized <<= 8; leading += 8; }
+    if (!(normalized >> 28)) { normalized <<= 4; leading += 4; }
+    if (!(normalized >> 30)) { normalized <<= 2; leading += 2; }
+    if (!(normalized >> 31)) ++leading;
+    const u32 mantissa = step << leading;
+    const u32 i = (mantissa >> 27) & 15u, f = (mantissa >> 19) & 255u;
+    const i32 partial = semis[i] + static_cast<i32>(((semis[i + 1] - semis[i]) * f) >> 8);
+    return limit(static_cast<i32>(31 - leading) * 3072 + partial - 75580, -60 * 256, 67 * 256);
+}
+inline i32 slew(i32 value, i32 target) {
+    const i32 delta = target - value;
+    return value + (delta > 0 ? (delta + 63) >> 6 : delta >> 6);
+}
+inline Coefficients coefficients(i32 g, i32 damping) {
+    const i32 den = 4096 + ((g * (g + damping)) >> 12);   // positive even at damping -208
+    Coefficients c;
+    c.a1 = static_cast<i32>((4096u << 13) / static_cast<u32>(den));
+    c.a2 = (c.a1 * g) >> 12; c.a3 = (c.a2 * g) >> 12;
+    return c;
+}
+inline void tickFilter(Voice& v, const Patch& c, u32 pitch) {
+    const bool first = v.smoothCut < 0;
+    const i32 damping = first ? c.damping : slew(v.smoothDamp, c.damping);
+    v.smoothCut = first ? c.cut : slew(v.smoothCut, c.cut);
+    const i32 follow = c.track ? (relativePitch(pitch) * c.track) >> 8 : 0;
+    const i32 cut = limit(v.smoothCut + (((v.envelope >> 9) * c.depth) >> 15) + follow, 0, 136 * 256);
+    if (cut == v.previousCut && damping == v.smoothDamp) return;
+    const i32 slot = cut >> 8;
+    i32 g = table::svfG[slot];
+    if (slot < 136) g += ((table::svfG[slot + 1] - g) * (cut & 255)) >> 8;
+    v.first = coefficients(g, damping);
+    if (cut != v.previousCut) v.second = coefficients(g, 8192);
+    v.previousCut = cut; v.smoothDamp = damping;
+}
+inline i32 bend(i32 x) {
+    const i32 magnitude = x < 0 ? -x : x, i = magnitude >> 8;
+    i32 y = table::tanhQ15[256];
+    if (i < 256) y = table::tanhQ15[i] + (((table::tanhQ15[i + 1] - table::tanhQ15[i]) * (magnitude & 255)) >> 8);
+    return x < 0 ? -y : y;
+}
+inline i32 lowpass(Integrators& s, const Coefficients& c, i32 input) {
+    const i32 v3 = input - s.low;
+    const i32 band = (c.a1 * s.band + c.a2 * v3) >> 13;
+    const i32 low = s.low + ((c.a2 * s.band + c.a3 * v3) >> 13);
+    const i32 next = 2 * band - s.band;
+    s.band = static_cast<u32>(next + 24576) < 49152u ? next : 2 * bend(next >> 1);
+    // Limit the integrator itself, not just the DAC. |band state| <= 63176,
+    // |low state| <= 65535 keep both stages' Q13 multiply-adds inside i32.
+    s.low = limit(2 * low - s.low, -65535, 65535);
+    return low;
+}
+
+// This is evaluated only at a discontinuity, where past < step and step > 0.
+// At low sub pitches truncating the divisor can put t beyond the Q15 domain.
+inline i32 edgeFraction(u32 past, u32 step) {
+    const u32 d = step >> 15;
+    if (!d) return static_cast<i32>(opxy::divide::quotient16(past << 15, step));
+    if (past >= (d << 15)) return 32767;
+    return static_cast<i32>(d < 32768 ? opxy::divide::quotient16(past, d) : past / d);
+}
+inline void correct(i32& previous, i32& current, i32 t, i32 sign) {
+    const i32 u = 32767 - t;
+    previous += sign * ((t * t) >> 15);
+    current -= sign * ((u * u) >> 15);
+}
+inline i32 saw(u32 phase) { return static_cast<i32>(phase >> 16) - 32768; }
+inline i32 nextSaw(i32& memory, u32 phase, u32 step) {
+    i32 previous = memory, current = saw(phase);
+    if (phase < step) correct(previous, current, edgeFraction(phase, step), -1);
+    memory = current;
+    return previous;
+}
+// Only at a moving Width boundary. Travel can exceed one turn or nearly
+// cancel pitch. Compute Q15 past/travel without a 64-bit division helper.
+// 0 <= past <= travel; equality (leaving zero backwards) gives 32767.
+inline i32 movingFraction(opxy::i64 past, opxy::i64 travel) {
+    i32 t = 0;
+    for (u32 bit = 0; bit < 15; ++bit) {
+        past += past; t += t;
+        if (past >= travel) { past -= travel; ++t; }
+    }
+    return t;
+}
+inline i32 movingSaw(i32& memory, u32 phase, opxy::i64 motion) {
+    const opxy::i64 turn = 1LL << 32;
+    i32 previous = memory;
+    memory = saw(phase);
+    // Phase zero is on the low side of the saw. Moving backwards, landing
+    // there is not a crossing, but leaving it is. Forward, count the landing.
+    if (motion < 0) {
+        const opxy::i64 past = turn - phase;
+        if (past <= -motion) correct(previous, memory, movingFraction(past, -motion), 1);
+    } else {
+        // Unsigned pitch plus the duty change is below 1.5 turns: at most two edges.
+        for (opxy::i64 past = phase; past < motion; past += turn)
+            correct(previous, memory, movingFraction(past, motion), -1);
+    }
+    return previous;
+}
+inline i32 subWave(u32 phase, u32 width) {
+    return (phase + width < phase ? 65536 : 0) - static_cast<i32>(width >> 16);
+}
+inline i32 nextSub(i32& memory, u32 phase, u32 step, u32 width) {
+    i32 previous = memory, current = subWave(phase, width);
+    if (phase < step) correct(previous, current, edgeFraction(phase, step), -1);
+    if (phase + width < step) correct(previous, current, edgeFraction(phase + width, step), 1);
+    memory = current;
+    return previous;
+}
+inline i32 noise(Voice& v) {
+    u32 s = v.random;
+    s ^= s << 13; s ^= s >> 17; s ^= s << 5; v.random = s;
+    v.noiseLow += (saw(s) - v.noiseLow) >> 1;
+    return (v.noiseLow * 180) >> 8;
+}
+} // namespace dsp
+
+inline void initialize(Voice& v, Shared&, u32 owner) {
+    v.random = (owner * 2654435761u) | 1u;
+    v.stage = stopped;
+}
+inline void start(Voice& v, Shared&, u32) {
+    v.phase = v.subPhase = 0;
+    v.previousWidth = 0;  // no previous block; actual duty is always positive
+    v.previousSaw = v.previousShifted = v.previousSub = v.noiseLow = 0;
+    v.resonant.band = v.resonant.low = v.plain.band = v.plain.low = 0;
+    v.envelope = v.vcaGain = 0; v.stage = attack;
+    v.smoothCut = v.previousCut = -1;  // sample the current patch on the first tick
+}
+inline void release(Voice& v, Shared&, u32) {
+    if (v.stage == attack || v.stage == decay || v.stage == sustain) v.stage = release_stage;
+}
+inline void destroy(Voice& v, Shared&, u32) { v.stage = stopped; }
+inline void render(Voice& v, Shared&, u32, opxy::Output out, opxy::Parameters params, opxy::Pitch pitch) {
+    using namespace dsp;
+    if (v.stage == stopped || (v.stage == envelope_idle && !v.vcaGain)) {
+        for (u32 i = 0; i < opxy::block_frames; ++i) out[i] = 0;
+        return;
+    }
+    const Patch c = controls(params);
+    for (u32 block = 0; block < opxy::block_frames; block += 16) {
+        tickEnvelope(v, c);
+        tickFilter(v, c, pitch[block]);
+        const bool released = v.stage == release_stage || v.stage == envelope_idle;
+        const i32 target = c.vcaEnv ? v.envelope >> 10 : (released ? 0 : unityGain);
+        // Gate takes 128 samples (2.9 ms) end to end. The Env limit is above
+        // the fastest ADSR movement; it only softens live selector/sustain jumps.
+        const i32 maxDelta = c.vcaEnv ? unityGain / 2 : unityGain / 8;
+        const i32 delta = limit(target - v.vcaGain, -maxDelta, maxDelta);
+        i32 gain16 = v.vcaGain * 16;
+        v.vcaGain += delta;
+        for (u32 i = block; i < block + 16; ++i) {
+            const u32 step = pitch[i], subStep = step >> c.subShift;
+            v.phase += step; v.subPhase += subStep;
+            // Pulse = saw(ph) - saw(ph + width). Saw and pulse share the first BLEP.
+            i32 sum = c.sawAndPulse ? c.sawAndPulse * nextSaw(v.previousSaw, v.phase, step) : 0;
+            if (c.pulse) {
+                const u32 shifted = v.phase + c.width;
+                // Width changes only between blocks. Within a block both saws
+                // advance by pitch alone, even if the pitch changes every sample.
+                const i32 delayed = !i && v.previousWidth && v.previousWidth != c.width
+                    ? movingSaw(v.previousShifted, shifted, static_cast<opxy::i64>(step) + c.width - v.previousWidth)
+                    : nextSaw(v.previousShifted, shifted, step);
+                sum -= c.pulse * delayed;
+            }
+            if (c.sub) sum += c.sub * nextSub(v.previousSub, v.subPhase, subStep, c.subWidth);
+            if (c.noise) sum += c.noise * noise(v);
+            const i32 mixed = limit(sum >> 7, -65535, 65535);
+            const i32 lp = lowpass(v.resonant, v.first, mixed);
+            const i32 y = lowpass(v.plain, v.second, lp);
+            // Interpolate at audio rate. The Q14 gain is always 0..16384:
+            // full Gate preserves the dry sample and either mode fits half-scale Q31.
+            gain16 += delta;
+            out[i] = limit(y, -65536, 65535) * (gain16 >> 4);
+        }
+    }
+    // Preserve phase when a source fades back in; don't read an old delayed
+    // edge from the last block in which that source was actually audible.
+    if (!c.sawAndPulse) v.previousSaw = saw(v.phase);
+    if (!c.pulse) v.previousShifted = saw(v.phase + c.width);
+    v.previousWidth = c.width;
+    if (!c.sub) v.previousSub = subWave(v.subPhase, c.subWidth);
+}
+}

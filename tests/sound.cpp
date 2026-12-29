@@ -1,0 +1,338 @@
+// SPDX-License-Identifier: GPL-3.0-only
+// Dry engine output, before the stock amplitude envelope, velocity and mixer.
+#include "../engine.cpp"
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <vector>
+
+namespace {
+using opxy::i32;
+using opxy::u32;
+using Signal = std::vector<i32>;
+const double rate=44100., tau=6.283185307179586, c2=65.406391325;
+const i32 maximum=1073741824;
+const int frames=opxy::block_frames;
+void check(bool pass,const char* why) { if (!pass) { std::fprintf(stderr,"FAIL: %s\n",why); std::exit(1); } }
+i32 word(double x) { return static_cast<i32>(std::llround(x*2147483647.)); }
+u32 pitch(double hz) { return static_cast<u32>(std::llround(hz*4294967296./rate)); }
+struct Patch {
+    // Open filter, unmodulated saw, Gate. Grouped by the four control layers.
+    i32 p[16]={
+        word(1),0,0,0,           // cutoff, reso, env amt, noise
+        word(.63),0,0,0,         // saw, pulse, sub, width
+        0,word(.24),0,word(.18), // attack, decay, sustain, release
+        0,0,word(.25),0,         // sub type, portamento, VCA, key track
+    };
+    void set(unsigned i,double x) { p[i]=word(x); }
+};
+struct Note {
+    onezeroone::Voice voice{};
+    onezeroone::Shared shared{};
+    u32 steps[frames];
+    explicit Note(double hz,bool alternating=false) {
+        onezeroone::initialize(voice,shared,5);
+        for (int i=0;i<frames;++i) steps[i]=pitch(hz*(alternating?(i<frames/2?.5:1.5):1.));
+        start();
+    }
+    void start() { onezeroone::start(voice,shared,5); }
+    void release() { onezeroone::release(voice,shared,5); }
+    void destroy() { onezeroone::destroy(voice,shared,5); }
+    void block(const Patch& p,i32* out) {
+        onezeroone::render(voice,shared,5,out,p.p,steps);
+        for (int i=0;i<frames;++i) check(out[i]>=-maximum && out[i]<=maximum,"output above half-scale Q31");
+    }
+};
+Signal render(const Patch& p,double hz,int blocks=400,int off=-1,bool alternating=false) {
+    Note note(hz,alternating);
+    Signal out(frames*blocks);
+    for (int b=0;b<blocks;++b) {
+        if (b==off) note.release();
+        note.block(p,out.data()+frames*b);
+    }
+    return out;
+}
+// Coherent Hann-window component amplitude, in full-scale units. Validate
+// both the detection and a nearby rejected frequency with a known clean sine.
+double line(const Signal& x,double f,int start,int count) {
+    double re=0.,im=0.;const double phase=tau*f/rate;
+    for (int j=0;j<count;++j) {
+        const double s=x[start+j]/2147483648.*(1.-std::cos(tau*j/(count-1)));
+        re+=s*std::cos(phase*j);im+=s*std::sin(phase*j);
+    }
+    return 2.*std::hypot(re,im)/(count-1);
+}
+double steady(const Signal& x,double f) {return line(x,f,4096,static_cast<int>(x.size())-4096);}
+double db(double a,double b) {return 20.*std::log10(std::max(a,1e-14)/std::max(b,1e-14));}
+void sources() {
+    Signal known(8192);for (unsigned j=0;j<known.size();++j) known[j]=static_cast<i32>(.2*2147483648.*std::sin(tau*440*j/rate));
+    check(std::abs(line(known,440,0,8192)-.2)<.0001 && line(known,550,0,8192)<.0001,"tone meter ground truth");
+    Patch p;const Signal saw=render(p,440);double freq=0.,top=0.;
+    for (int j=-20;j<=20;++j) {double f=440.+j*.25,a=steady(saw,f);if(a>top){top=a;freq=f;}}
+    check(top>.04 && std::abs(1200.*std::log2(freq/440.))<5,"A4 pitch error over five cents");
+    const Signal changing=render(p,440,400,-1,true);
+    check(steady(changing,440)>.04 && steady(changing,440)>10.*std::max(steady(changing,220),steady(changing,660)),"within-block pitch increments not followed");
+    p.set(4,0);p.set(6,.5);double ratio[3];
+    for (int i=0;i<3;++i) {
+        p.set(12,(i+.5)/3.);const Signal sub=render(p,440);const double f=i?110.:220.;
+        const double h=steady(sub,f);check(h>.13 && steady(sub,f*.5)<h*.05,"incorrect sub octave");
+        if (i==0) check(steady(sub,110)<h*.05,"minus-one sub has a lower fundamental");
+        ratio[i]=db(steady(sub,2*f),h);
+    }
+    check(ratio[0]<-24 && ratio[1]<-24 && ratio[2]>-8 && ratio[2]<0,"minus-two narrow pulse must retain even harmonics absent from squares");
+    std::printf("A4 %.2f Hz; sub fundamentals 220/110/110 Hz, H2/H1 %.1f/%.1f/%.1f dB\n",freq,ratio[0],ratio[1],ratio[2]);
+}
+// Wide reference: unwrap the endpoint, then place each discontinuity at its
+// exact fraction of the interval. Keep the two BLEP taps on adjacent samples.
+struct ReferenceSaw {
+    static const long long turn=1LL<<32;
+    long long phase;
+    i32 pending;
+    explicit ReferenceSaw(u32 initial):phase(initial),pending(i32(initial>>16)-32768) {}
+    i32 advance(long long motion) {
+        const long long end=phase+motion;
+        const long long wraps=(end+turn)/turn-1;
+        phase=end-wraps*turn;
+        i32 previous=pending;
+        pending=i32(phase/65536)-32768;
+        for (int k=0;k<std::abs(wraps);++k) {
+            const long long crossing=wraps<0?0:(k+1)*turn;
+            const long long t=std::min(32767LL,std::abs(end-crossing)*32768/std::abs(motion));
+            const long long u=32767-t;
+            const int sign=wraps<0?1:-1;
+            previous+=sign*i32(t*t/32768);
+            pending-=sign*i32(u*u/32768);
+        }
+        return previous;
+    }
+};
+
+void widthBoundary(u32 shifted,u32 step,int from,int to,bool muted=false) {
+    Patch p; p.set(4,0); p.set(5,1);
+    Note note(0); i32 out[frames];
+    const u32 phase=shifted-(0x80000000u-from*58928u);
+    // Settle Gate and the one-sample delay at a known phase. A muted block
+    // must also update the Width used when the pulse comes back.
+    p.p[7]=(muted?to:from)<<16; note.steps[0]=phase; note.block(p,out);
+    p.p[7]=from<<16; p.set(5,muted?0:1); note.steps[0]=0; note.block(p,out);
+
+    ReferenceSaw carrier(phase), offset(shifted);
+    auto a=note.voice.resonant,b=note.voice.plain;
+    // The filter and gain are steady. Exercise the real render path against
+    // the oracle through those same two filter stages, including both taps.
+    p.p[7]=to<<16; p.set(5,1);
+    std::fill(note.steps,note.steps+frames,0x04000000u);
+    note.steps[0]=step; note.block(p,out);
+    for (int i=0;i<frames;++i) {
+        const long long move=note.steps[i]+(i?0LL:(from-to)*58928LL);
+        const i32 dry=127*(carrier.advance(note.steps[i])-offset.advance(move))>>7;
+        const i32 lp=onezeroone::dsp::lowpass(a,note.voice.first,std::max(-65535,std::min(65535,dry)));
+        const i32 y=onezeroone::dsp::lowpass(b,note.voice.second,lp);
+        const i32 expected=std::max(-65536,std::min(65535,y))*16384;
+        if (out[i]!=expected) {
+            std::fprintf(stderr,"Width %d -> %d, shifted %u, step %u, frame %d: %d != %d\n",
+                         from,to,shifted,step,i,out[i],expected);
+            check(false,"pulse edge disagrees with unwrapped phase");
+        }
+    }
+}
+void widthEdges() {
+    const u32 step=1024u*58928u;
+    widthBoundary(step/4,step,8192,8192);       // fixed Width
+    widthBoundary(step/4,step,8192,8704);       // +1/4 -> +3/4 step, no wrap
+    widthBoundary(0u-step/4,step,8192,7680);    // forward, beyond the pitch-only window
+    widthBoundary(step/4,step,8192,10240);      // reverse
+    widthBoundary(step/4,step,8192,10240,true);
+    widthBoundary(0,step,8192,9216);            // stationary
+    widthBoundary(1,step-1,8192,9216);          // land at zero from above
+    widthBoundary(0,step-1,8192,9216);          // leave zero backwards
+    widthBoundary(0xffffffffu,step+1,8192,9216); // land at zero from below
+    widthBoundary(0xc0000000u,0xffff8000u,32767,0); // two forward crossings
+}
+// An isolated bipolar pulse is positive during its high phase. Measure over
+// eight C2 periods so an incomplete cycle cannot look like width movement.
+double duty(const Signal& x,int center,int window) {
+    const auto first=x.begin()+center-window/2;
+    return std::count_if(first,first+window,[](i32 s){ return s>0; })/double(window);
+}
+void width() {
+    const int window=static_cast<int>(std::lround(8*rate/c2)), cycle=320, blocks=3*cycle+64;
+    Patch p; p.set(4,0); p.set(5,.8); p.set(8,.32); p.set(9,.15); p.set(10,.35);
+    for (double mode : {.25,.75}) {
+        p.set(14,mode); p.set(7,.55);
+        const Signal fixed=render(p,c2,blocks);
+        double lo=1.,hi=0.;
+        for (int mid=window;mid+window<int(fixed.size());mid+=frames*11) {
+            const double d=duty(fixed,mid,window);
+            lo=std::min(lo,d); hi=std::max(hi,d);
+        }
+        check(lo>.24 && hi<.27 && hi-lo<.005,"stationary Width moved with the envelope or an internal oscillator");
+
+        // The host drives the ordinary knob once per block on one held note.
+        // No workbench or stock modulation source is simulated by the engine.
+        Note note(c2); Signal moving(frames*blocks);
+        for (int b=0;b<blocks;++b) {
+            const int pos=b%cycle;
+            p.set(7,2.*std::min(pos,cycle-pos)/cycle);
+            note.block(p,moving.data()+b*frames);
+        }
+        for (int n=0;n<3;++n) {
+            const int narrow=(n*cycle+cycle/2)*frames, wide=(n+1)*cycle*frames;
+            check(duty(moving,narrow,window)<.15 && duty(moving,wide,window)>.41,"normal Width did not drive pulse duty on the held C2");
+            const double h1=line(moving,c2,narrow-window/2,window);
+            check(h1>.012 && line(moving,2*c2,narrow-window/2,window)>.8*h1
+                  && line(moving,2*c2,wide-window/2,window)<.2*line(moving,c2,wide-window/2,window),
+                  "external Width sweep did not change the audible harmonic balance");
+        }
+        std::printf("%s C2 pulse: fixed duty %.3f..%.3f; external sweep %.3f..%.3f\n",
+                    mode<.5?"Gate":"Env",lo,hi,duty(moving,cycle/2*frames,window),duty(moving,cycle*frames,window));
+    }
+}
+void envelope_and_tracking() {
+    Patch p;p.set(0,.61);p.set(1,.22);p.set(2,.58);p.set(10,.05);p.set(9,.04);
+    const Signal short_note=render(p,c2,400,200);p.set(9,.35);const Signal long_note=render(p,c2,400,200);
+    const double a=line(short_note,4*c2,4410,2000),b=line(long_note,4*c2,4410,2000);
+    check(b>.007 && db(b,a)>14,"longer filter decay should preserve the bass note's upper harmonics");
+    p.set(14,.75);p.set(9,.70);p.set(10,.66);p.set(11,.14);const Signal short_tail=render(p,c2,500,130);
+    p.set(11,.82);const Signal long_tail=render(p,c2,500,130);
+    // Normalize to each tail's fundamental: amp release alone is not filter movement.
+    const double shortFund=line(short_tail,c2,15000,3500),longFund=line(long_tail,c2,15000,3500);
+    check(shortFund>.00001 && longFund>.001,"missing C2 release energy for filter comparison");
+    const double release=db(line(long_tail,4*c2,15000,3500)/longFund,line(short_tail,4*c2,15000,3500)/shortFund);
+    check(release>12 && std::equal(short_tail.begin(),short_tail.begin()+64*130,long_tail.begin()),"filter release should act only after the gate closes");
+    p=Patch();p.set(0,.825);const Signal low0=render(p,130.81278),high0=render(p,523.25113);
+    p.set(15,1);const Signal low1=render(p,130.81278),high1=render(p,523.25113);
+    check(db(steady(low1,4*130.81278),steady(low0,4*130.81278))<-6 && db(steady(high1,4*523.25113),steady(high0,4*523.25113))>6,"key tracking must darken below middle C and brighten above it");
+    std::printf("Long/short decay at C2 H4 %+.1f dB; long/short filter release %+.1f dB\n",db(b,a),release);
+}
+void resonance() {
+    Patch p;p.set(4,.32);int winners[2]={};
+    for (int c=0;c<2;++c) {
+        p.set(0,c?.89:.83);p.set(1,0);const Signal flat=render(p,c2);p.set(1,.93);const Signal resonant=render(p,c2);
+        double best=0.;for (int h=2;h<=42;++h) {
+            // Compensate the exciting saw's 1/h roll-off; do not identify
+            // a peak by dividing by a vanishing stop-band reference.
+            const double level=h*line(resonant,h*c2,7200,7200);
+            if(level>best){best=level;winners[c]=h;}
+        }
+        const double hz=winners[c]*c2,boost=db(line(resonant,hz,7200,7200),line(flat,hz,7200,7200));
+        check(best>.06 && boost>12,"resonant cutoff did not create a distinct peak");
+        std::printf("Resonant saw: %.0f Hz peak, %+.1f dB over resonance off\n",hz,boost);
+    }
+    check(winners[1]>2*winners[0],"raising cutoff did not move the resonance up");
+}
+// With Env Amt zero the paired render has the exact same oscillator and
+// filter signal. Measure only the gain, independent of the C2 phase.
+double gainAgainst(const Signal& x,const Signal& held,int start,int count) {
+    double dot=0.,power=0.;
+    for (int i=start;i<start+count;++i) { const double s=held[i]; dot+=s*x[i]; power+=s*s; }
+    check(power>0.,"silent reference for VCA measurement");
+    return dot/power;
+}
+bool smoothTransition(const Signal& x,const Signal& held,int start,int count,bool opening) {
+    double previous=0.; int between=0,last=start-1;
+    for (int i=start;i<start+count;++i) {
+        if (!held[i]) continue;
+        const double gain=x[i]/double(held[i]),progress=opening?gain:1.-gain;
+        if (progress<previous-.0001 || progress>1.0001 || progress-previous>.04*(i-last)) return false;
+        if (progress>.05 && progress<.95) ++between;
+        previous=progress; last=i;
+    }
+    return previous>.999 && between>=20;
+}
+bool silent(i32 x) { return x==0; }
+void vca() {
+    Signal flat(128,-1000000),step(128),ramp(128);
+    for (int i=0;i<128;++i) { step[i]=i<32?flat[i]:0; ramp[i]=flat[i]*(127-i)/127; }
+    check(!smoothTransition(step,flat,0,128,false) && smoothTransition(ramp,flat,0,128,false),"fade meter must reject a hard mute and resolve a known ramp");
+
+    Patch p; p.set(4,0); p.set(5,.65); p.set(7,.5);
+    p.set(8,.25); p.set(9,.10); p.set(10,.12); p.set(11,.16);
+    const int blocks=820,off=360,stop=off*frames;
+    const Signal held=render(p,c2,blocks),gate=render(p,c2,blocks,off);
+    Patch other=p; other.set(8,0); other.set(9,.9); other.set(10,1);
+    const Signal otherGate=render(other,c2,220);
+    check(std::equal(otherGate.begin(),otherGate.end(),held.begin()),"filter ADSR changed dry Gate loudness with Env Amt zero");
+    check(std::equal(held.begin(),held.begin()+stop,gate.begin()) && smoothTransition(gate,held,stop,441,false)
+          && std::all_of(gate.begin()+stop+441,gate.end(),silent),"Gate must taper on note-off and stay silent within 10 ms");
+
+    p.set(14,.75);
+    const Signal env=render(p,c2,blocks,off);
+    const double early=gainAgainst(env,held,441,256),peak=gainAgainst(env,held,6850,256);
+    const double sustain=gainAgainst(env,held,19000,512),tail=gainAgainst(env,held,stop+2205,256);
+    check(early>.03 && early<.25*peak && peak>.85 && sustain>.12 && sustain<.45*peak,"Env mode did not attack, decay and sustain at the programmed levels");
+    check(tail>.15*sustain && tail<.8*sustain && std::all_of(env.begin()+stop+26460,env.end(),silent),"Env release did not decay from sustain to silence");
+    other=p; other.set(11,0);
+    const Signal fast=render(other,c2,blocks,off);
+    check(std::equal(fast.begin(),fast.begin()+stop,env.begin()) && gainAgainst(fast,held,stop+2205,256)<.1*tail,
+          "Release must control the Env amplitude tail, not the held note");
+
+    const int window=static_cast<int>(std::lround(6*rate/c2));
+    const double heldLevel=line(held,c2,1024,window);
+    check(heldLevel>.04 && std::abs(db(line(held,c2,19000,window),heldLevel))<.1
+          && std::abs(db(line(held,c2,int(held.size())-window,window),heldLevel))<.1,"held Gate level drifted with the filter wide open");
+    other=p; other.set(8,0);
+    const Signal fastAttack=render(other,c2,24);
+    other=p; other.set(9,.70);
+    const Signal slowDecay=render(other,c2,320);
+    other=p; other.set(10,.72);
+    const Signal highSustain=render(other,c2,320);
+    check(gainAgainst(fastAttack,held,441,256)>3.5*early && gainAgainst(slowDecay,held,19000,512)>2.5*sustain
+          && gainAgainst(highSustain,held,19000,512)>.70,"filter Attack, Decay and Sustain must each change Env loudness");
+
+    other=p; other.p[14]=0x3fffffff;
+    const Signal lower=render(other,c2,16);
+    other.p[14]=0x40000000;
+    const Signal upper=render(other,c2,16);
+    check(std::equal(lower.begin(),lower.end(),held.begin()) && std::equal(upper.begin(),upper.end(),env.begin()),"VCA selector must split Q31 into lower Gate and upper Env");
+
+    // While held in Gate, let the filter ADSR decay all the way to zero.
+    // Switching to Env must use that existing level, not restart an attack.
+    p.set(8,0); p.set(9,0); p.set(10,0);
+    const int close=110*frames,open=130*frames;
+    Signal live(open+8*frames); Note note(c2);
+    for (int i=0;i<int(live.size());i+=frames) {
+        p.set(14,i>=close && i<open?.75:.25); note.block(p,live.data()+i);
+    }
+    check(smoothTransition(live,held,close,256,false) && std::all_of(live.begin()+close+256,live.begin()+open,silent),
+          "switching from Gate to an exhausted Env must fade to silence without retriggering");
+    check(smoothTransition(live,held,open,256,true) && std::equal(live.begin()+open+256,live.end(),held.begin()+open+256),
+          "switching back to Gate must reopen smoothly to full dry level");
+    std::printf("C2 Env/dry gain: attack %.3f, crest %.3f, sustain %.3f, 50 ms after release %.3f\n",early,peak,sustain,tail);
+}
+void lifecycle() {
+    Patch p; Note note(c2);
+    i32 out[frames]; double peak=0.;
+    for (unsigned b=0;b<700;++b) {
+        p.set(0,(b%127)/126.);p.set(1,1);p.set(2,b%2);p.set(4,.9);p.set(5,1);p.set(6,1);p.set(7,1);
+        p.set(12,((b/16)%3+.5)/3.);p.set(3,.7);p.set(14,(b/11)%2?.75:.25);p.set(15,1);
+        if (b%91==80) note.release();
+        if (b%91==0) note.start();
+        for (int i=0;i<frames;++i) note.steps[i]=(b%6==0 ? 1u+(b+i)*123u : pitch(i<32?c2:6000.));
+        note.block(p,out);
+        for (i32 x:out) peak=std::max(peak,std::abs(x/2147483648.));
+    }
+    check(peak>.1,"stress stimulus silent"); note.destroy(); note.block(p,out);
+    check(std::all_of(out,out+frames,silent),"destroy left a sounding voice");
+    p=Patch(); p.set(10,.7); p.set(11,.8);
+    for (double mode : {.25,.75}) {
+        p.set(14,mode); Note reused(440);
+        for (int b=0;b<20;++b) reused.block(p,out);
+        reused.release(); reused.block(p,out);
+        check(!std::all_of(out,out+frames,silent),"missing tail for active retrigger check");
+        reused.start();
+        const Signal fresh=render(p,440,4);
+        for (int b=0;b<4;++b) {
+            reused.block(p,out);
+            check(std::equal(out,out+frames,fresh.begin()+b*frames),"retrigger inherited an old gain, phase or filter tail");
+        }
+        reused.destroy(); reused.release(); reused.block(p,out);
+        check(std::all_of(out,out+frames,silent),"release revived a destroyed voice");
+        reused.start(); reused.block(p,out);
+        check(std::equal(out,out+frames,fresh.begin()),"restarting a destroyed voice did not restore its attack");
+    }
+    std::printf("Peak sweep %.6f FS; destroyed voice silent; clean retrigger\n",peak);
+}
+}
+int main() { sources();widthEdges();width();envelope_and_tracking();resonance();vca();lifecycle(); }

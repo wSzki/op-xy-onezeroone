@@ -1,0 +1,19 @@
+# Build and audition outside the machine folder. Keep reference and stock material local.
+__pycache__/
+.venv/
+node_modules/
+private/
+build/
+local/
+content/
+*.pyc
+*.o
+*.exe
+*.wasm
+*.ldr
+*.tfw
+*.emmc
+*.wav
+*.raw
+.DS_Store
+._*

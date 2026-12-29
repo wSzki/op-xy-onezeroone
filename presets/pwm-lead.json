@@ -1,0 +1,13 @@
+{
+  "platform": "OP-XY", "version": 4, "type": "onezeroone", "octave": 0,
+  "engine": {
+    "params": [30441, 6193, 0, 0, 0, 27885, 0, 16384],
+    "bendrange": 8191, "highpass": 0, "playmode": "legato", "portamento.amount": 0, "portamento.type": 0,
+    "transpose": 0, "tuning.root": 0, "tuning.scale": 0, "velocity.sensitivity": 0, "volume": 16384, "width": 0,
+    "modulation": {"aftertouch": {"amount": 16384, "target": 0}, "modwheel": {"amount": 16384, "target": 0}, "pitchbend": {"amount": 16384, "target": 0}, "velocity": {"amount": 16384, "target": 0}}
+  },
+  "envelope": {"amp": {"attack": 0, "decay": 0, "release": 8192, "sustain": 32767}, "filter": {"attack": 0, "decay": 0, "release": 0, "sustain": 32767}},
+  "fx": {"active": false, "params": [0, 0, 0, 0, 0, 32767, 0, 0], "type": "svf"},
+  "lfo": {"active": true, "params": [8704, 22528, 0, 30720, 0, 0, 0, 0], "type": "value"},
+  "regions": [{"model": "fm slap", "params": [20096, 1063, 416, 0]}]
+}
