@@ -8,8 +8,8 @@ inline void display_reset(DisplayState& state) { state.header.reset(); }
 
 inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& frame) {
     using namespace opxy::draw;
-    const char* const normal[8] = {"Cutoff", "Reso", "Env Amt", "Noise", "Saw", "Pulse", "Sub", "Width"};
-    const char* const shifted[8] = {"Attack", "Decay", "Sustain", "Release", "Mode", "Porta Time", "VCA", "Key Trk"};
+    const char* const normal[8] = {"Cutoff", "Reso", "Env Amt", "Noise", "Width", "Pulse", "Saw", "Sub"};
+    const char* const shifted[8] = {"Attack", "Decay", "Sustain", "Release", "Mode", "Key Track", "VCA", "Porta"};
     const char* const modes[] = {"HI", "LO", "-1 Sqr", "-2 Sqr", "-2 Pls"};
     const ShiftRow& row = shift_row(input);
     const Mode selected = mode(row.values[4]);
@@ -35,15 +35,15 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
         for (opxy::u32 part = 0; part < 3; ++part)
             place(frame, first + part, x * unit, y * unit, unit, 0, keep);
     };
-    fader(8, 24, input.slots[7]);   // Pulse width
+    fader(8, 24, input.slots[4]);   // Pulse width
     fader(11, 52, input.slots[5]);  // Pulse
-    fader(14, 80, input.slots[4]);  // Saw
-    fader(17, 108, input.slots[6]); // Sub
+    fader(14, 80, input.slots[6]);  // Saw
+    fader(17, 108, input.slots[7]); // Sub
     fader(20, 181, input.slots[3]); // Noise
     fader(23, 214, input.slots[0]); // Cutoff
     fader(26, 244, input.slots[1]); // Resonance
     fader(29, 273, input.slots[2]); // Envelope amount
-    fader(32, 302, row.values[7]);  // Key tracking
+    fader(32, 302, row.values[5]);  // Key tracking
     for (opxy::u32 i = 0; i < 4; ++i) {
         const opxy::i32 x[] = {372, 400, 429, 458};
         fader(35 + 3 * i, x[i], row.values[i]);
@@ -62,6 +62,6 @@ inline void display(DisplayState& state, const opxy::draw::Input& input, Frame& 
 
     // Porta Time dial, art pointing up at centre.
     place(frame, 51, 337 * unit, 184 * unit, unit, 0, keep);
-    turn(frame, 51, sweep(row.values[5], 1350));
+    turn(frame, 51, sweep(row.values[7], 1350));
 }
 }

@@ -2,11 +2,17 @@
 
 ## 2026-12-29
 
+The engine and Default now start with a full-level saw, filter Env and Decay at 75%, the VCA in Env mode and sustain at zero. Sub Bass keeps the previous sound.
+
+Default, Sub Bass, PWM Lead and Res Sweep now use 80% track volume instead of 50%.
+
+M1 page 2 follows the panel from left to right: Width, Pulse, Saw, Sub. Hold Shift for Mode, Key Track, VCA, Porta. PWM Lead still modulates Width.
+
 Mode replaces Sub Type on Shift + page 2. The panel follows the encoder order: PRIO above TYPE. HI and LO select the highest or lowest held key for the whole synth in Mono and Legato. The three waveform settings use last-note priority. All four factory patches start on −1 square.
 
 The charcoal panel shows all 16 settings at once, with printed section names, shaded fader caps and Portamento below Env/Gate. Faders, switches and the dial follow edits and preset changes. Switching pages is instant. Playing notes does not animate the panel.
 
-Noise is now on M1 page 1, encoder 4, available for stock modulation. Porta Time is on Shift + page 2, encoder 2. The supplied presets use the new positions. Older project and step-lock data still use the previous positions.
+Noise is now on M1 page 1, encoder 4, available for stock modulation. The supplied presets use the new positions. Older projects and step locks keep their original slot numbers.
 
 ## 2026-12-12
 

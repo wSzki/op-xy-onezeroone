@@ -13,7 +13,7 @@ int main() {
     onezeroone::display_reset(state);
     input.reduced_motion = 1;
     input.slots[3] = 0x10000000;
-    input.slots[7] = 0x40000000;
+    input.slots[4] = 0x40000000;
     auto page = [&](unsigned n) {
         panel.line = n;
         for (unsigned i = 0; i < 4; ++i) input.shown[i] = static_cast<opxy::u8>(4 * n + i);
@@ -31,7 +31,7 @@ int main() {
     page(0);
     expect_row(0, {"cutoff", "reso", "env amt", "noise"}, {"0", "0", "0", "13"});
     page(1);
-    expect_row(0, {"saw", "pulse", "sub", "width"}, {"0", "0", "0", "50"});
+    expect_row(0, {"width", "pulse", "saw", "sub"}, {"50", "0", "0", "0"});
 
     panel.held = 1;
     panel.values[0] = 0x10000000;
@@ -43,16 +43,16 @@ int main() {
     panel.values[6] = 0x3fffffff;
     panel.values[7] = 0x50000000;
     page(1);
-    expect_row(0, {"mode", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Gate", "63"});
+    expect_row(0, {"mode", "key track", "vca", "porta"}, {"-2 Pls", "25", "Gate", "63"});
     panel.values[6] = 0x40000000;
     page(0);
     expect_row(0, {"attack", "decay", "sustain", "release"}, {"13", "25", "50", "75"});
-    expect_row(8, {"mode", "porta time", "vca", "key trk"}, {"-2 Pls", "25", "Env", "63"});
+    expect_row(8, {"mode", "key track", "vca", "porta"}, {"-2 Pls", "25", "Env", "63"});
     page(1);
     assert(!std::strcmp(frame.header[2], "Env"));
     panel.held = 0;
     page(1);
-    expect_row(0, {"saw", "pulse", "sub", "width"}, {"0", "0", "0", "50"});
+    expect_row(0, {"width", "pulse", "saw", "sub"}, {"50", "0", "0", "0"});
 
     using opxy::draw::unit;
     input = {};
@@ -68,8 +68,8 @@ int main() {
     const int x[] = {24, 52, 80, 108, 181, 214, 244, 273, 302, 372, 400, 429, 458};
     auto& p = input.slots;
     auto& s = panel.values;
-    opxy::i32* controls[] = {&p[7], &p[5], &p[4], &p[6], &p[3], &p[0], &p[1],
-                             &p[2], &s[7], &s[0], &s[1], &s[2], &s[3]};
+    opxy::i32* controls[] = {&p[4], &p[5], &p[6], &p[7], &p[3], &p[0], &p[1],
+                             &p[2], &s[5], &s[0], &s[1], &s[2], &s[3]};
     auto expect_faders = [&](opxy::i32 value, int expected_y) {
         for (unsigned k = 0; k < 13; ++k) *controls[k] = value;
         for (unsigned held = 0; held < 2; ++held) {
@@ -118,7 +118,7 @@ int main() {
     const auto& dial = frame.nodes[51];
     assert(dial.x == 337 * unit && dial.y == 184 * unit);
     assert(dial.cos < 0 && dial.sin < 0);
-    s[5] = 0x40000000;
+    s[7] = 0x40000000;
     p[0] = 0x40000000;
     for (unsigned env = 0; env < 2; ++env) {
         s[6] = env ? 0x40000000 : 0x3fffffff;
@@ -132,7 +132,7 @@ int main() {
     }
     assert(frame.nodes[23].y == 145 * unit);
     assert(frame.nodes[8].y == 205 * unit);
-    s[5] = 0x7fffffff;
+    s[7] = 0x7fffffff;
     page(0);
     assert(dial.cos < 0 && dial.sin > 0);
     assert(frame.nodes[20].y == 205 * unit);

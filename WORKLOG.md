@@ -2,6 +2,12 @@
 
 ## 2026-12-29
 
+Match engine initialization and the native Default preset. Set filter Env and Decay to 75% on the saw patch and leave the stock amp at full sustain. The three named presets keep their own settings.
+
+Set the four native presets to 26214 of 32767 (80%). Keep the oscillator mix, voice gain and master volume unchanged.
+
+Page 2 follows the panel. The native presets use Width, Pulse, Saw, Sub in slots 4–7. PWM Lead targets slot 4. Shift page 2 uses Mode, Key Track, VCA, Porta. The SDK reads glide from one-based slot 16.
+
 Mode uses the existing Shift slot. PRIO sits above TYPE to match encoder order. The SDK routes the winning pitch before glide. The factory bank now stores enum index 2 for the original −1 square sound.
 
 Width, Pulse, Saw and Sub use 28-pixel spacing. The extra five pixels between Sub and Noise give PRIO and TYPE more room on both sides.
@@ -10,7 +16,7 @@ Recovered the December 12 source and its matching SDK with AUTO support. The ori
 
 Verified the charcoal panel and its final lettering and shading in emu-xy at rest and at both control limits. The artwork uses the same control positions and firmware as the previous panel.
 
-Kept the artwork-only build separate before exchanging the Noise and Porta Time controls. The Shift version needs the local SDK's AUTO support for slot 14. Shift stores whole percentages rather than a continuous Q31 amount.
+Kept the artwork-only build separate before exchanging the Noise and Porta Time controls. Shift stores whole percentages rather than a continuous Q31 amount.
 
 ## 2026-12-12
 

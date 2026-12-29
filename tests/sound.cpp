@@ -21,9 +21,9 @@ struct Patch {
     // Open filter, unmodulated saw, Gate. Grouped by the four control layers.
     i32 p[16]={
         word(1),0,0,0,           // cutoff, reso, env amt, noise
-        word(.63),0,0,0,         // saw, pulse, sub, width
+        0,0,word(.63),0,         // width, pulse, saw, sub
         0,word(.24),0,word(.18), // attack, decay, sustain, release
-        word(.5),0,word(.25),0,  // mode, portamento, VCA, key track
+        word(.5),0,word(.25),0,  // mode, key track, VCA, portamento
     };
     void set(unsigned i,double x) { p[i]=word(x); }
 };
@@ -73,7 +73,7 @@ void sources() {
     check(top>.04 && std::abs(1200.*std::log2(freq/440.))<5,"A4 pitch error over five cents");
     const Signal changing=render(p,440,400,-1,true);
     check(steady(changing,440)>.04 && steady(changing,440)>10.*std::max(steady(changing,220),steady(changing,660)),"within-block pitch increments not followed");
-    p.set(4,0);p.set(6,.5);double ratio[3];
+    p.set(6,0);p.set(7,.5);double ratio[3];
     const Signal square = render(p,440);
     for (double priority : {.1, .3}) {
         p.set(12,priority);
@@ -114,19 +114,19 @@ struct ReferenceSaw {
 };
 
 void widthBoundary(u32 shifted,u32 step,int from,int to,bool muted=false) {
-    Patch p; p.set(4,0); p.set(5,1);
+    Patch p; p.set(6,0); p.set(5,1);
     Note note(0); i32 out[frames];
     const u32 phase=shifted-(0x80000000u-from*58928u);
     // Settle Gate and the one-sample delay at a known phase. A muted block
     // must also update the Width used when the pulse comes back.
-    p.p[7]=(muted?to:from)<<16; note.steps[0]=phase; note.block(p,out);
-    p.p[7]=from<<16; p.set(5,muted?0:1); note.steps[0]=0; note.block(p,out);
+    p.p[4]=(muted?to:from)<<16; note.steps[0]=phase; note.block(p,out);
+    p.p[4]=from<<16; p.set(5,muted?0:1); note.steps[0]=0; note.block(p,out);
 
     ReferenceSaw carrier(phase), offset(shifted);
     auto a=note.voice.resonant,b=note.voice.plain;
     // The filter and gain are steady. Exercise the real render path against
     // the oracle through those same two filter stages, including both taps.
-    p.p[7]=to<<16; p.set(5,1);
+    p.p[4]=to<<16; p.set(5,1);
     std::fill(note.steps,note.steps+frames,0x04000000u);
     note.steps[0]=step; note.block(p,out);
     for (int i=0;i<frames;++i) {
@@ -163,9 +163,9 @@ double duty(const Signal& x,int center,int window) {
 }
 void width() {
     const int window=static_cast<int>(std::lround(8*rate/c2)), cycle=320, blocks=3*cycle+64;
-    Patch p; p.set(4,0); p.set(5,.8); p.set(8,.32); p.set(9,.15); p.set(10,.35);
+    Patch p; p.set(6,0); p.set(5,.8); p.set(8,.32); p.set(9,.15); p.set(10,.35);
     for (double mode : {.25,.75}) {
-        p.set(14,mode); p.set(7,.55);
+        p.set(14,mode); p.set(4,.55);
         const Signal fixed=render(p,c2,blocks);
         double lo=1.,hi=0.;
         for (int mid=window;mid+window<int(fixed.size());mid+=frames*11) {
@@ -179,7 +179,7 @@ void width() {
         Note note(c2); Signal moving(frames*blocks);
         for (int b=0;b<blocks;++b) {
             const int pos=b%cycle;
-            p.set(7,2.*std::min(pos,cycle-pos)/cycle);
+            p.set(4,2.*std::min(pos,cycle-pos)/cycle);
             note.block(p,moving.data()+b*frames);
         }
         for (int n=0;n<3;++n) {
@@ -207,12 +207,12 @@ void envelope_and_tracking() {
     const double release=db(line(long_tail,4*c2,15000,3500)/longFund,line(short_tail,4*c2,15000,3500)/shortFund);
     check(release>12 && std::equal(short_tail.begin(),short_tail.begin()+64*130,long_tail.begin()),"filter release should act only after the gate closes");
     p=Patch();p.set(0,.825);const Signal low0=render(p,130.81278),high0=render(p,523.25113);
-    p.set(15,1);const Signal low1=render(p,130.81278),high1=render(p,523.25113);
+    p.set(13,1);const Signal low1=render(p,130.81278),high1=render(p,523.25113);
     check(db(steady(low1,4*130.81278),steady(low0,4*130.81278))<-6 && db(steady(high1,4*523.25113),steady(high0,4*523.25113))>6,"key tracking must darken below middle C and brighten above it");
     std::printf("Long/short decay at C2 H4 %+.1f dB; long/short filter release %+.1f dB\n",db(b,a),release);
 }
 void resonance() {
-    Patch p;p.set(4,.32);int winners[2]={};
+    Patch p;p.set(6,.32);int winners[2]={};
     for (int c=0;c<2;++c) {
         p.set(0,c?.89:.83);p.set(1,0);const Signal flat=render(p,c2);p.set(1,.93);const Signal resonant=render(p,c2);
         double best=0.;for (int h=2;h<=42;++h) {
@@ -252,7 +252,7 @@ void vca() {
     for (int i=0;i<128;++i) { step[i]=i<32?flat[i]:0; ramp[i]=flat[i]*(127-i)/127; }
     check(!smoothTransition(step,flat,0,128,false) && smoothTransition(ramp,flat,0,128,false),"fade meter must reject a hard mute and resolve a known ramp");
 
-    Patch p; p.set(4,0); p.set(5,.65); p.set(7,.5);
+    Patch p; p.set(6,0); p.set(5,.65); p.set(4,.5);
     p.set(8,.25); p.set(9,.10); p.set(10,.12); p.set(11,.16);
     const int blocks=820,off=360,stop=off*frames;
     const Signal held=render(p,c2,blocks),gate=render(p,c2,blocks,off);
@@ -310,8 +310,8 @@ void lifecycle() {
     Patch p; Note note(c2);
     i32 out[frames]; double peak=0.;
     for (unsigned b=0;b<700;++b) {
-        p.set(0,(b%127)/126.);p.set(1,1);p.set(2,b%2);p.set(4,.9);p.set(5,1);p.set(6,1);p.set(7,1);
-        p.set(12,((b/16)%5+.5)/5.);p.set(3,.7);p.set(14,(b/11)%2?.75:.25);p.set(15,1);
+        p.set(0,(b%127)/126.);p.set(1,1);p.set(2,b%2);p.set(4,1);p.set(5,1);p.set(6,.9);p.set(7,1);
+        p.set(12,((b/16)%5+.5)/5.);p.set(3,.7);p.set(14,(b/11)%2?.75:.25);p.set(13,1);
         if (b%91==80) note.release();
         if (b%91==0) note.start();
         for (int i=0;i<frames;++i) note.steps[i]=(b%6==0 ? 1u+(b+i)*123u : pitch(i<32?c2:6000.));

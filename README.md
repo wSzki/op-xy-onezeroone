@@ -6,14 +6,14 @@ OneZeroOne is an SH-101-inspired synth for the OP-XY. Mix saw, pulse, sub and no
 
 ## Controls
 
-On M1, press any encoder to switch pages. Hold Shift to edit the second row of controls on that page.
+On M1, press any encoder to switch between pages 1 and 2. Hold Shift to edit the ADSR envelope on page 1 or Mode, Key Track, VCA and Porta on page 2.
 
 | Page | Encoder 1 | Encoder 2 | Encoder 3 | Encoder 4 |
 | --- | --- | --- | --- | --- |
-| 1 | Cutoff | Resonance | Envelope amount | Noise |
-| 2 | Saw | Pulse | Sub | Pulse width |
+| 1 | Cutoff | Resonance | Filter Env amount | Noise |
+| 2 | Width | Pulse | Saw | Sub |
 | Shift + 1 | Attack | Decay | Sustain | Release |
-| Shift + 2 | Mode | Porta Time | VCA | Key tracking |
+| Shift + 2 | Mode | Key Track | VCA | Porta |
 
 ### Mode: note priority and sub waveform
 
@@ -31,15 +31,17 @@ Priority affects the whole synth, even with the Sub fader at zero. Release the s
 
 ### Glide and amplifier
 
-Overlap notes to glide. Detached notes start at pitch. Set **Porta Time** to zero to turn glide off. **Gate** holds the level until note-off. **Env** gives the amplifier and filter the same ADSR envelope.
+Overlap notes to glide. Detached notes start at pitch. Set **Porta** to zero to turn glide off. **Gate** holds the level until note-off. **Env** gives the amplifier and filter the same ADSR envelope.
 
 ## Presets
 
-Default, Sub Bass, PWM Lead and Res Sweep all start on **−1 Sqr**. PWM Lead uses the M4 LFO to modulate pulse width.
+The engine and **Default** start with a saw wave alone. Filter Env amount and Decay both start at 75%. The VCA follows the envelope. With Sustain at zero, held notes decay to silence. **Sub Bass** restores the previous starting sound.
+
+Default, Sub Bass, PWM Lead and Res Sweep all start on **−1 Sqr**. Load a preset to recall its 80% track volume. PWM Lead uses the M4 LFO to modulate pulse width.
 
 ## Build requirements
 
-Use a modified [Open-XY](https://github.com/etcetc000/open-xy) SDK that supports `notePriority: 13` and `autoPortamento: 14` on the Shift row. Stock SDK 1.33 lacks both features. This repository contains the machine source and presets, not the modified SDK or OP-XY firmware.
+Use a modified [Open-XY](https://github.com/etcetc000/open-xy) SDK that supports `notePriority: 13` and `autoPortamento: 16` on the Shift row. Stock SDK 1.33 lacks both features. This repository contains the machine source and presets, not the modified SDK or OP-XY firmware.
 
 Tested in [emu-xy](https://github.com/bagofwaffles/emu-xy) with OS 1.2.1, not on hardware.
 

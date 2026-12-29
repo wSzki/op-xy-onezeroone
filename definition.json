@@ -4,24 +4,24 @@
   "name": "OneZeroOne",
   "press": "page",
   "parameters": [
-    {"id":"cutoff","label":"Cutoff","default":0.615,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"reso","label":"Reso","default":0.268,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"env_amt","label":"Env Amt","default":0.425,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"cutoff","label":"Cutoff","default":0.33,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"reso","label":"Reso","default":0.10,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"env_amt","label":"Env Amt","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"noise","label":"Noise","default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"saw","label":"Saw","control":0,"default":0.733,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"width","label":"Width","control":0,"default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"pulse","label":"Pulse","control":1,"default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"sub","label":"Sub","control":2,"default":0.552,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"width","label":"Width","control":3,"default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
+    {"id":"saw","label":"Saw","control":2,"default":1,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"sub","label":"Sub","control":3,"default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
   ],
   "shift": [
     {"id":"attack","label":"Attack","default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"decay","label":"Decay","default":0.237,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"sustain","label":"Sustain","default":0.10,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"release","label":"Release","default":0.18,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"decay","label":"Decay","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"sustain","label":"Sustain","default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"release","label":"Release","default":0.50,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"mode","label":"Mode","default":0.5,"mapping":{"kind":"enum","labels":["HI","LO","-1 Sqr","-2 Sqr","-2 Pls"]},"display":"enum"},
-    {"id":"portamento","label":"Porta Tm","default":0.125,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"vca","label":"VCA","default":0.25,"mapping":{"kind":"enum","labels":["Gate","Env"]},"display":"enum"},
-    {"id":"key_trk","label":"Key Trk","default":0.14,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
+    {"id":"key_trk","label":"Key Trk","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"vca","label":"VCA","default":0.75,"mapping":{"kind":"enum","labels":["Gate","Env"]},"display":"enum"},
+    {"id":"portamento","label":"Porta","default":0.25,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
   ],
   "presets": {
     "Sub Bass": {"cutoff":0.615,"reso":0.268,"env_amt":0.425,"portamento":0.125,"saw":0.733,"pulse":0,"sub":0.552,"width":0,"attack":0,"decay":0.237,"sustain":0.10,"release":0.18,"mode":0.5,"noise":0,"vca":0.25,"key_trk":0.14},
@@ -31,7 +31,7 @@
   "resources": {
     "voiceBytes":96,"voiceAlignment":4,"voiceCapacity":8,"sharedBytes":0,
     "outputPeakQ31":1073741824,"releaseCallback":1,
-    "autoPortamento":14,"notePriority":13,
+    "autoPortamento":16,"notePriority":13,
     "display":{"stateBytes":20,"stateAlignment":4,"paths":0,"points":0,"nodes":54,"texts":16,"palette":2}
   }
 }

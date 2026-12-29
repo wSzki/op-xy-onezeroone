@@ -32,16 +32,16 @@ inline Patch controls(opxy::Parameters p) {
     if (cut < 32) c.depth = c.depth * (75 + ((52 * cut) >> 5)) / 127;
     if (c.depth > 80) c.depth = 80 + (c.depth - 80) * 6 / 8;
     c.depth *= 244;
-    c.pulse = cc(p[5]); c.sawAndPulse = cc(p[4]) + c.pulse;
-    c.sub = cc(p[6]) * 7 / 4;
+    c.pulse = cc(p[5]); c.sawAndPulse = cc(p[6]) + c.pulse;
+    c.sub = cc(p[7]) * 7 / 4;
     // Direct duty, 50% down to 5%, including when stock modulates the normal Width knob.
-    c.width = 0x80000000u - (static_cast<u32>(p[7]) >> 16) * 58928u;
+    c.width = 0x80000000u - (static_cast<u32>(p[4]) >> 16) * 58928u;
     c.a = table::attackK[cc(p[8])];
     c.d = table::decayK[cc(p[9])];
     const i32 s = cc(p[10]);
     c.s = (s + ((s * (127 - s) * 29) >> 12)) * (one / 127);
     c.r = table::releaseK[cc(p[11])];
-    c.track = cc(p[15]) * 256 / 127;
+    c.track = cc(p[13]) * 256 / 127;
     const u32 sub = subType(mode(p[12]));
     c.subShift = sub == 0 ? 1u : 2u;
     c.subWidth = sub == 2 ? 0x40000000u : 0x80000000u;
