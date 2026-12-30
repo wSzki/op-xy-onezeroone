@@ -2,6 +2,14 @@
 
 ## 2026-12-31
 
+### Single factory sound
+
+The December 31 hardware snapshot replaces the factory bank. Keep the native
+patch intact. Its first region stores the eight Shift controls. Use the saved
+engine words divided by 32767 for the main control defaults. The browser
+does not run the stock M4 tremolo. The CPU capture for `27ea024` predates
+this change and cannot certify the revised sound.
+
 ### Hardware playback
 
 The owner confirmed OneZeroOne playback on a physical OP-XY running OS 1.2.1. The trio build kept OneZeroOne at `1597947` with profiling off. This confirms playback only; it makes no timing claim.

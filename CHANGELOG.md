@@ -2,6 +2,10 @@
 
 ## 2026-12-31
 
+OneZeroOne now ships with one preset, **Default**. It uses a saw wave,
+Legato and tremolo. Older installations may still list Sub Bass, PWM Lead
+and Res Sweep. The installer leaves existing files in place.
+
 The owner confirmed playback on an OP-XY running OS 1.2.1. The README
 covers the controls, presets and glide. See the
 [developer checks](WORKLOG.md#developer-checks) for build and comparison commands.

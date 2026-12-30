@@ -4,9 +4,9 @@
   "name": "OneZeroOne",
   "press": "page",
   "parameters": [
-    {"id":"cutoff","label":"Cutoff","default":0.33,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"reso","label":"Reso","default":0.10,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"env_amt","label":"Env Amt","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"cutoff","label":"Cutoff","default":0.409985656,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"reso","label":"Reso","default":0.299996948,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"env_amt","label":"Env Amt","default":0.479964599,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"noise","label":"Noise","default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"width","label":"Width","control":0,"default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"pulse","label":"Pulse","control":1,"default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
@@ -14,20 +14,16 @@
     {"id":"sub","label":"Sub","control":3,"default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
   ],
   "shift": [
-    {"id":"attack","label":"Attack","default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"decay","label":"Decay","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"sustain","label":"Sustain","default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"release","label":"Release","default":0.50,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"attack","label":"Attack","default":0.19,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"decay","label":"Decay","default":0.78,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"sustain","label":"Sustain","default":0.54,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
+    {"id":"release","label":"Release","default":0.91,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"mode","label":"Sub Type","default":0.166667,"mapping":{"kind":"enum","labels":["-1 Sqr","-2 Sqr","-2 Pls"]},"display":"enum"},
     {"id":"key_trk","label":"Key Trk","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"vca","label":"VCA","default":0.75,"mapping":{"kind":"enum","labels":["Gate","Env"]},"display":"enum"},
-    {"id":"portamento","label":"Porta","default":0.25,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
+    {"id":"portamento","label":"Porta","default":0.53,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
   ],
-  "presets": {
-    "Sub Bass": {"cutoff":0.615,"reso":0.268,"env_amt":0.425,"portamento":0.125,"saw":0.733,"pulse":0,"sub":0.552,"width":0,"attack":0,"decay":0.237,"sustain":0.10,"release":0.18,"mode":0.166667,"noise":0,"vca":0.25,"key_trk":0.14},
-    "PWM Lead": {"cutoff":0.929,"reso":0.189,"env_amt":0,"portamento":0.125,"saw":0,"pulse":0.851,"sub":0,"width":0.5,"attack":0,"decay":0.292,"sustain":0.79,"release":0.16,"mode":0.166667,"noise":0,"vca":0.25,"key_trk":0},
-    "Res Sweep": {"cutoff":0.709,"reso":0.866,"env_amt":0.103,"portamento":0.125,"saw":0.866,"pulse":0,"sub":0,"width":0,"attack":0,"decay":0.355,"sustain":0.44,"release":0.24,"mode":0.166667,"noise":0,"vca":0.75,"key_trk":0}
-  },
+  "presets": {},
   "resources": {
     "voiceBytes":140,"voiceAlignment":4,"voiceCapacity":8,"sharedBytes":256,
     "outputPeakQ31":1073741824,"releaseCallback":1,

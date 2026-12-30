@@ -28,9 +28,9 @@ On **Shift + M2**, select **Poly** or **Legato** and turn off the OP-XY’s own 
 - **Poly:** Hold C and play G. C stays put while G slides up from C. Release both keys and the next note starts at pitch. Notes played together as a chord do not glide into each other.
 - **Legato:** Overlap C and G to slide a single voice between pitches. Use Legato rather than Mono, which retriggers each note.
 
-## Presets
+## Default sound
 
-**Default** starts with a single saw wave. Raise **Sustain** to keep held notes audible. Try **Sub Bass** for a lower octave, **PWM Lead** for pulse-width modulation or **Res Sweep** for a resonant filter sweep.
+OneZeroOne starts with a single saw wave. For the full sound, press **Shift + track** and load **OneZeroOne → Default**. This also recalls Legato, M4 tremolo and the saved track volume.
 
 ## Compatibility and build
 
