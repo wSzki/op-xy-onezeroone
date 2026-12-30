@@ -2,6 +2,14 @@
 
 ## Experimental branch
 
+On held notes, Saw, Pulse, Sub and Noise now ramp between levels. Env Amount
+and Key Track move smoothly without slowing envelope attacks or pitch changes.
+
+The VCA and ADSR labels now match the filter labels in size and brightness.
+
+Cutoff sweeps now interpolate between the old knob steps. Existing patches
+keep their saved values but can sound slightly different between steps.
+
 Porta now runs inside OneZeroOne on the unmodified SDK. In Poly, only the
 incoming note slides from a held note on the same track. Use Poly or Legato
 with stock portamento off. Sub Type selects the sub waveform. The old

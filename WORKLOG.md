@@ -2,6 +2,26 @@
 
 ## 2026-12-30
 
+### Held-note controls
+
+Keep the original mixer and modulation values at rest. Ramp mixer gains
+over 64 samples, including transitions through silence. Smooth Env Amount
+and Key Track with an 11 ms time constant before applying the envelope
+and pitch. Seed all six controls on each attack, including reused voices.
+
+### Panel captions
+
+Match the VCA switch and ADSR captions to the 8 px filter labels. Centre
+the shorter ENV and GATE words over the switch. Use stock SDK `9e0e340e`
+and the previous machine layout for the OP-XY 1.2.1 panel check.
+
+### Cutoff sweeps
+
+Use the centre of each former 7-bit cutoff bucket as the reference point.
+Smooth the knob before mapping both base cutoff and low-end envelope depth.
+The envelope itself and key tracking bypass the knob smoother. Compare
+slow and fast turns with resonance at maximum and a little noise as input.
+
 ### DSP-only glide experiment
 
 Use stock Poly or Legato and zero stock glide on upstream `c7c1f64c`.

@@ -4,6 +4,8 @@
 
 OneZeroOne is an SH-101-inspired synth for the OP-XY. Mix saw, pulse, sub and noise through a four-pole low-pass filter. The panel shows all 16 settings on every page.
 
+![OneZeroOne in emu-xy: oscillator mixer, Sub Type, note LED, filter, VCA, Porta and envelope](assets/onezeroone.png)
+
 ## Controls
 
 On M1, press any encoder to switch between pages 1 and 2. Hold Shift to edit the ADSR envelope on page 1 or Sub Type, Key Track, VCA and Porta on page 2.
@@ -14,6 +16,12 @@ On M1, press any encoder to switch between pages 1 and 2. Hold Shift to edit the
 | 2 | Width | Pulse | Saw | Sub |
 | Shift + 1 | Attack | Decay | Sustain | Release |
 | Shift + 2 | Sub Type | Key Track | VCA | Porta |
+
+Cutoff now moves between the original filter settings. It smooths knob
+movement on held notes without delaying a new attack or the filter envelope.
+Env Amount and Key Track also smooth live knob changes. Saw, Pulse, Sub
+and Noise fade to their new levels over one audio block (about 1.45 ms).
+New notes start at the selected levels.
 
 ### Sub Type
 
@@ -38,7 +46,7 @@ Default, Sub Bass, PWM Lead and Res Sweep all start on **−1 Sqr**. Load a pres
 ## Compatibility
 
 OneZeroOne uses the **Open-XY 2.0** synth API and targets **OP-XY OS 1.2.1**.
-Use [upstream staging `c7c1f64c`](https://github.com/etcetc000/open-xy/tree/c7c1f64c4cfa2803d5a7877c591c8a400192d60b) without SDK changes.
+Use [upstream staging `9e0e340e`](https://github.com/etcetc000/open-xy/tree/9e0e340e488c3da9283ecd48598eb2064d7ba749) without SDK changes.
 The three sub waveforms now use indices 0–2 instead of 2–4. Do not overwrite projects from the five-choice version.
 
 ## Build and audition
@@ -50,7 +58,7 @@ Use fresh output directories for each build.
 ```sh
 SDK=../open-xy
 git clone --branch staging https://github.com/etcetc000/open-xy.git "$SDK"
-git -C "$SDK" checkout --detach c7c1f64c4cfa2803d5a7877c591c8a400192d60b
+git -C "$SDK" checkout --detach 9e0e340e488c3da9283ecd48598eb2064d7ba749
 PYTHONPATH="$SDK" python -B -m unittest discover -s tests -p 'test_*.py' -v
 python "$SDK/sdk.py" test --machine . --cxx clang++ --host-cxx c++
 python "$SDK/sdk.py" preview --machine . --out ../onezeroone-preview
@@ -65,7 +73,7 @@ Check Poly, Legato, pitch bends and step playback in emu-xy. The browser does no
 ### Native module
 
 On Apple silicon or Windows x86-64, fetch the SDK's pinned Blackfin tools.
-On Linux x86-64, [build the tools](https://github.com/etcetc000/open-xy/blob/c7c1f64c4cfa2803d5a7877c591c8a400192d60b/docs/build.md#on-linux)
+On Linux x86-64, [build the tools](https://github.com/etcetc000/open-xy/blob/9e0e340e488c3da9283ecd48598eb2064d7ba749/docs/build.md#on-linux)
 instead of running `toolchain fetch`.
 
 ```sh
@@ -74,13 +82,15 @@ python "$SDK/sdk.py" compile --machine . --out ../onezeroone-module
 ```
 
 This compiles a module without stock firmware. It does not install anything.
-To build firmware, follow the [SDK build guide](https://github.com/etcetc000/open-xy/blob/c7c1f64c4cfa2803d5a7877c591c8a400192d60b/docs/build.md)
+To build firmware, follow the [SDK build guide](https://github.com/etcetc000/open-xy/blob/9e0e340e488c3da9283ecd48598eb2064d7ba749/docs/build.md)
 with your own OS and the previous collection layout. Keep firmware and project files private.
 
 ## Compare the sound
 
 Run this in a full checkout with the same `SDK` as above. It compares the
 1.33 and 2.0 engines with glide bypassed and the same sub waveform, pitch, gate and noise inputs.
+The comparison uses the centres of the original cutoff steps. Between them,
+the new filter interpolates and the old one does not.
 Each render writes raw Q31 audio. A successful `cmp` prints nothing.
 
 ```sh
