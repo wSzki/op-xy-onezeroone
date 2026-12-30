@@ -44,10 +44,10 @@
   <text transform="matrix(1 0 0 1 236 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">RES</text>
   <text transform="matrix(1 0 0 1 265 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">ENV</text>
   <text transform="matrix(1 0 0 1 293 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">KYB</text>
-  <text transform="matrix(1 0 0 1 369 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">A</text>
-  <text transform="matrix(1 0 0 1 397 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">D</text>
-  <text transform="matrix(1 0 0 1 426 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">S</text>
-  <text transform="matrix(1 0 0 1 455 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">R</text>
+  <text transform="matrix(1 0 0 1 369 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">A</text>
+  <text transform="matrix(1 0 0 1 397 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">D</text>
+  <text transform="matrix(1 0 0 1 426 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">S</text>
+  <text transform="matrix(1 0 0 1 455 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">R</text>
 
   <!-- Five silk-screen marks, with narrow half divisions. -->
   <path fill="none" stroke="#777777" stroke-width="1" d="M13 85 H35 M13 115 H35 M13 145 H35 M13 175 H35 M13 205 H35 M41 85 H63 M41 115 H63 M41 145 H63 M41 175 H63 M41 205 H63 M69 85 H91 M69 115 H91 M69 145 H91 M69 175 H91 M69 205 H91 M97 85 H119 M97 115 H119 M97 145 H119 M97 175 H119 M97 205 H119 M170 85 H192 M170 115 H192 M170 145 H192 M170 175 H192 M170 205 H192"/>
@@ -114,11 +114,11 @@
   <path fill="#351A1A" d="M137 193 H151 V199 H137 Z"/>
   <path id="onezeroone_node_47" fill="#141414" stroke="#494949" stroke-width="1" d="M-7 8 V-7 H7 V8 M-6 -6 H6 M-6 -4 H6 M-6 4 H6 M-6 6 H6"/>
   <path id="onezeroone_node_48" fill="#F2F2F2" d="M-6 -1 H6 V1 H-6 Z"/>
-  <text transform="matrix(1 0 0 1 328 74)" fill="#EAEAEA" font-family="UniversNextPro-Light" font-size="9px">ENV</text>
+  <text transform="matrix(1 0 0 1 329 74)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">ENV</text>
   <path fill="#101010" d="M332 81 H342 V123 H332 Z"/>
   <path id="onezeroone_node_49" fill="#141414" stroke="#494949" stroke-width="1" d="M-7 8 V-7 H7 V8 M-6 -6 H6 M-6 -4 H6 M-6 4 H6 M-6 6 H6"/>
   <path id="onezeroone_node_50" fill="#F2F2F2" d="M-6 -1 H6 V1 H-6 Z"/>
-  <text transform="matrix(1 0 0 1 325 134)" fill="#EAEAEA" font-family="UniversNextPro-Light" font-size="9px">GATE</text>
+  <text transform="matrix(1 0 0 1 326 134)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">GATE</text>
   <text transform="matrix(1 0 0 1 323 158)" fill="#F0F0F0" font-family="UniversNextPro-Light" font-size="8px">PORTA</text>
   <circle cx="339" cy="189" r="16" fill="#313131"/>
   <circle cx="339" cy="188" r="15.5" fill="#272727"/>
