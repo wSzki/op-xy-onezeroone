@@ -1,5 +1,15 @@
 # OneZeroOne changelog
 
+## 2026-12-30
+
+OneZeroOne now uses the Open-XY 2.1 synth and screen APIs. The instrument
+ID, 16 control positions, five Mode choices and four factory presets stay
+the same. No conversion is needed for projects saved with the previous
+16-control build (`9220341`).
+
+Added a host audio comparison against that build. See the README for
+the pinned SDK, build commands and playback checks.
+
 ## 2026-12-29
 
 The engine and Default now start with a full-level saw, filter Env and Decay at 75%, the VCA in Env mode and sustain at zero. Sub Bass keeps the previous sound.

@@ -2,7 +2,47 @@
 
 ## 2026-12-30
 
-Pointed the tested SDK reference at `wSzki/open-xy@d519cf44`. The machine keeps its SDK 1.33 contract; sound and panel are unchanged.
+### Open-XY 2.1 migration
+
+Reference: `9220341049a86142c6a0c46540f983c17a2fc432`. That revision
+pointed to `wSzki/open-xy@d519cf44` but still used the 1.33 callbacks.
+Use the 2.1 synth screen input and public headers. Keep definition schema
+1: this controls the saved layout, not the SDK API version. Preserve the
+five Mode buckets, Gate/Env threshold and original header captions. Keep
+the native priority and portamento resources at one-based slots 13 and 16.
+The SDK selects and glides the winning pitch before OneZeroOne receives
+its pitch buffer. A direct engine render cannot test that routing.
+
+Build with `wSzki/open-xy@b47c8b6d6b38cb4312fbce81318e1762b180ef70`,
+the merge of trio `d519cf44` and upstream `8fc70965`. Use the same pin
+for the native module, preview and host checks. Compare against the
+unchanged 1.33 machine with the same compiler and SDK headers.
+
+### Verification
+
+- `tools/compare_pcm.cpp`: all 122,112 Q31 samples matched across 12 cases
+  (108,078 nonzero). The saw, moving pulse width, mixed oscillators and noise,
+  five Mode choices, both VCA modes, retriggers and releases used identical
+  inputs. Clang also emitted identical assembly for both host renders.
+- The sound and screen fixtures and four preset tests passed. The definition,
+  SVG panel and native preset files matched the reference byte for byte.
+  Chromium initialized audio at 44.1 kHz and loaded PWM Lead. The headless
+  WebKit panel showed both rows but its audio attempt timed out.
+- SDK checks covered priority, glide, Shift and release. The native module
+  occupied 246,916 bytes with profiling. The SDK's host estimates varied
+  between 5,100 and 5,900 instructions per voice block across runs. They
+  do not measure device cycles or establish a performance change.
+- The OS 1.2.1 trio build with Wurli `51959be` and Chance `1ed7637` matched
+  its independent rebuild. It retained the previous layout and content.
+  The fresh OneZeroOne panel and four saved-track frames in timed emu-xy
+  matched the reference captures. The saved track played 220, 330 and
+  262 Hz together. This was Poly, not evidence of Legato priority.
+- On the copied project, a Shift-only edit did not survive a cold boot.
+  After also turning Cutoff, the next cold boot recalled Cutoff 56,
+  Sustain 100 and Release 0. The workspace and companion byte count and
+  CRC matched. Check that a save completed before relying on edited values.
+
+Hardware playback, save behavior and timing remain unverified.
 
 ## 2026-12-29
 
