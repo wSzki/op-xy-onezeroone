@@ -21,7 +21,11 @@ On M1 page 2, hold Shift and turn encoder 1. Choose a square wave one or two oct
 
 ### Glide and amplifier
 
-Use **Legato** and set **stock portamento to zero** on Shift + M2. Adjust **Porta** on Shift + M1 page 2. The synth glides on a pitch jump within one held voice. A fresh attack starts at pitch. Porta at zero bypasses the glide. Poly voices do not share pitch history. Abrupt pitch bends can sound like slides because the synth receives pitch, not the source of a pitch change.
+Select **Poly** or **Legato** and turn stock portamento off on Shift + M2. Adjust **Porta** on Shift + M1 page 2. Zero bypasses the glide.
+
+In **Poly**, hold C and play G. C stays put while G slides from C. Release both and the next note starts at pitch, even during a release tail. Notes starting in the same audio block do not glide from one another. Each track is independent, but live and sequenced notes on the same track can glide from each other.
+
+In **Legato**, the synth glides on a pitch jump within one held voice. Abrupt pitch bends can sound like slides because the synth receives pitch, not the source of a pitch change. Stock **Mono** retriggers are not a substitute for Legato.
 
 **Gate** holds the level until note-off. **Env** gives the amplifier and filter the same ADSR envelope.
 
@@ -56,7 +60,7 @@ python "$SDK/tools/serve_harness.py" --preview ../onezeroone-preview
 Open [the local preview](http://127.0.0.1:8917/) in Chromium. If the
 screen collapses above the controls, zoom out or use a taller window.
 Select **Press** to change pages and **Shift** to see the second row.
-Check Legato, pitch bends and step playback in emu-xy. The browser does not reproduce stock voice allocation. Stop the server with Ctrl+C.
+Check Poly, Legato, pitch bends and step playback in emu-xy. The browser does not reproduce stock voice allocation. Stop the server with Ctrl+C.
 
 ### Native module
 
@@ -85,7 +89,7 @@ Each render writes raw Q31 audio. A successful `cmp` prints nothing.
   tmp=$(mktemp -d)
   git archive --prefix=ref/ 9220341049a86142c6a0c46540f983c17a2fc432 | tar -xf - -C "$tmp"
   c++ -std=c++17 -O2 -I"$tmp/ref" -I"$SDK/sdk/include" tools/compare_pcm.cpp -o "$tmp/v1"
-  c++ -std=c++17 -O2 -DOPXY_SDK_V2 -I. -I"$SDK/sdk/include" tools/compare_pcm.cpp -o "$tmp/v2"
+  c++ -std=c++17 -O2 -I. -I"$SDK/sdk/include" tools/compare_pcm.cpp -o "$tmp/v2"
   "$tmp/v1" > "$tmp/v1.pcm"
   "$tmp/v2" > "$tmp/v2.pcm"
   cmp "$tmp/v1.pcm" "$tmp/v2.pcm"

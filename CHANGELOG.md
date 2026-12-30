@@ -2,8 +2,9 @@
 
 ## Experimental branch
 
-Porta now runs inside OneZeroOne on the unmodified SDK. Use Legato with
-stock portamento at zero. Mode selects the sub waveform only. The old
+Porta now runs inside OneZeroOne on the unmodified SDK. In Poly, only the
+incoming note slides from a held note on the same track. Use Poly or Legato
+with stock portamento off. Mode selects the sub waveform only. The old
 five-position Mode values are not compatible with this trial.
 
 ## 2026-12-30

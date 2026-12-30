@@ -4,8 +4,14 @@
 
 ### DSP-only glide experiment
 
-Use stock Legato and zero stock glide on upstream `c7c1f64c`. The synth sees
-the pitch stream and voice lifecycle, not the held-key stack. Use a pitch
+Use stock Poly or Legato and zero stock glide on upstream `c7c1f64c`.
+In Poly, choose the latest held voice with a different target on the same
+track. Read its last completed block, not a partially updated chord. The
+audio context identifies the track but not whether a note came from the
+keyboard or sequencer. Release tails and stolen voices must not seed slides.
+
+For Legato, keep the voice-local glide. The synth sees the pitch stream
+and voice lifecycle, not the held-key stack. Use a pitch
 jump above 1/32 of the previous increment to distinguish a note change from
 slow modulation. Test hard bends separately: the signal is ambiguous.
 Mode is a three-choice waveform selector. Use disposable projects only.

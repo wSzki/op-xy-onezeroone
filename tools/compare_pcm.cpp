@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Build this same file twice: c++ -std=c++17 -O2 -I$MACHINE -I$SDK/sdk/include
-// tools/compare_pcm.cpp -o render (add -DOPXY_SDK_V2 for the v2 machine).
+// tools/compare_pcm.cpp -o render
 // Redirect each run to a file and cmp the raw mono, native-endian Q31 streams.
 #include <engine.cpp>
+#include <opxy/ui/AudioSnapshot.hpp>
+#include <type_traits>
 #include <cstdio>
 #include <cstdlib>
 
@@ -42,9 +44,18 @@ void run(Sound sound, unsigned mode, bool env) {
     constexpr u32 owner = 5; // fixed noise seed
     onezeroone::initialize(voice, shared, owner);
     u32 pitch[frames]{};
+    u32 frame = 0;
+    auto renderBlock = [&](auto render, i32* out) {
+        const opxy::AudioContext audio(0, nullptr, 0, nullptr, nullptr, nullptr, frame++, true);
+        if constexpr (std::is_invocable_v<decltype(render), decltype(voice)&, decltype(shared)&,
+                                          u32, i32*, i32*, u32*, const opxy::AudioContext&>)
+            render(voice, shared, owner, out, p, pitch, audio);
+        else
+            render(voice, shared, owner, out, p, pitch);
+    };
     auto block = [&]() {
         i32 out[frames];
-        onezeroone::render(voice, shared, owner, out, p, pitch);
+        renderBlock(onezeroone::render, out);
         unsigned active = 0;
         for (i32 x : out) {
             check(x >= -(1 << 30) && x <= (1 << 30), "above declared output peak");

@@ -91,9 +91,58 @@ inline i32 relativePitch(u32 step) {
     return limit(logPitch(step), -60 * 256, 67 * 256);
 }
 
-// Stock Legato retunes a held voice. A fresh start always clears the previous
-// target, even when the old release is still audible. The API has no note ID:
-// small changes follow modulation directly; an abrupt bend can look like a key.
+inline void forget(Voice& v, Shared& shared) {
+    if (v.heldSlot) {
+        shared.held[v.heldSlot - 1].order = 0;
+        v.heldSlot = 0;
+    }
+}
+
+inline void hold(Voice& v, Shared& shared) {
+    forget(v, shared);  // same-owner retrigger need not call destroy
+    for (u32 i = 0; i < sizeof(shared.held) / sizeof(HeldNote); ++i) {
+        HeldNote& note = shared.held[i];
+        if (note.order) continue;
+        ++shared.order;
+        if (!shared.order) ++shared.order;  // zero marks a free slot
+        note.order = shared.order;
+        note.track = 8;  // track is only known in render
+        v.heldSlot = i + 1;
+        break;
+    }
+}
+
+// Read the previous block, regardless of which voice renders first this block.
+// This also excludes simultaneous attacks. The device frame counter wraps at 16 bits.
+inline u32 anchor(const Shared& shared, const opxy::AudioContext& audio, u32 target) {
+    u32 bestAge = ~0u, from = 0;
+    for (const HeldNote& note : shared.held) {
+        if (!note.order || note.track != audio.track) continue;
+        const u32 age = shared.order - note.order;
+        if (age >= bestAge) continue;
+        const u32 elapsed = (audio.frame_id - note.frame) & 0xffffu;
+        if (elapsed > 1) continue;
+        const u32 key = elapsed ? note.target : note.previousTarget;
+        const u32 pitch = elapsed ? note.sounding : note.previousSounding;
+        if (!pitch || key == target) continue;
+        bestAge = age;
+        from = pitch;
+    }
+    return from;
+}
+
+inline void remember(HeldNote& note, const opxy::AudioContext& audio, u32 target, u32 sounding) {
+    const bool adjacent = note.track == audio.track && ((audio.frame_id - note.frame) & 0xffffu) == 1;
+    note.previousTarget = adjacent ? note.target : 0;
+    note.previousSounding = adjacent ? note.sounding : 0;
+    note.frame = audio.frame_id;
+    note.track = audio.track;
+    note.target = target;
+    note.sounding = sounding;
+}
+
+// Stock Legato retunes a held voice. The API has no note ID: small changes
+// follow modulation directly; an abrupt bend can look like a key.
 inline u32 glideTarget(Voice& v, u32 pitch, i32 porta) {
     const u32 previous = v.inputPitch;
     v.inputPitch = pitch;
@@ -248,7 +297,8 @@ inline void initialize(Voice& v, Shared&, u32 owner) {
     v.random = (owner * 2654435761u) | 1u;
     v.stage = stopped;
 }
-inline void start(Voice& v, Shared&, u32) {
+inline void start(Voice& v, Shared& shared, u32) {
+    dsp::hold(v, shared);
     v.phase = v.subPhase = 0;
     v.inputPitch = v.soundingPitch = 0;
     v.glideOffset = 0;
@@ -258,11 +308,16 @@ inline void start(Voice& v, Shared&, u32) {
     v.envelope = v.vcaGain = 0; v.stage = attack;
     v.smoothCut = v.previousCut = -1;  // sample the current patch on the first tick
 }
-inline void release(Voice& v, Shared&, u32) {
+inline void release(Voice& v, Shared& shared, u32) {
+    dsp::forget(v, shared);
     if (v.stage == attack || v.stage == decay || v.stage == sustain) v.stage = release_stage;
 }
-inline void destroy(Voice& v, Shared&, u32) { v.stage = stopped; }
-inline void render(Voice& v, Shared&, u32, opxy::Output out, opxy::Parameters params, opxy::Pitch pitch) {
+inline void destroy(Voice& v, Shared& shared, u32) {
+    dsp::forget(v, shared);
+    v.stage = stopped;
+}
+inline void render(Voice& v, Shared& shared, u32, opxy::Output out, opxy::Parameters params,
+                   opxy::Pitch pitch, const opxy::AudioContext& audio) {
     using namespace dsp;
     if (v.stage == stopped || (v.stage == envelope_idle && !v.vcaGain)) {
         for (u32 i = 0; i < opxy::block_frames; ++i) out[i] = 0;
@@ -270,11 +325,25 @@ inline void render(Voice& v, Shared&, u32, opxy::Output out, opxy::Parameters pa
     }
     const Patch c = controls(params);
     const u32 last = pitch[opxy::block_frames - 1];
-    const u32 previous = v.inputPitch;
+    HeldNote* note = v.heldSlot ? &shared.held[v.heldSlot - 1] : nullptr;
+    const bool assigned = note && audio.track < 8 && audio.frame_valid;
+    const u32 previous = v.inputPitch ? v.inputPitch : last;
+    if (assigned && note->track == 8 && !v.inputPitch && params[15] && last) {
+        const u32 from = anchor(shared, audio, last);
+        // A known onset needs no Legato jump threshold. An anchor midway
+        // through another slide may be very close to this target.
+        if (from) {
+            v.inputPitch = last;
+            v.soundingPitch = from;
+            v.glideOffset = (logPitch(from) - logPitch(last)) * 256;
+        }
+    }
     const u32 end = glideTarget(v, last, params[15]);
     const bool sliding = end != last;
     const u32 from = v.soundingPitch;
     v.soundingPitch = end;
+    if (assigned) remember(*note, audio, last, end);
+    else if (note) note->track = 8;
     const i32 slope = static_cast<i32>(end - from) >> 6;
     // When stock interpolates a pitch jump, replace that ramp, not the
     // modulation riding on it. A flat block needs no input correction.

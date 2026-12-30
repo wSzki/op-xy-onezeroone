@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 // Dry engine output, before the stock amplitude envelope, velocity and mixer.
 #include "../engine.cpp"
+#include <opxy/ui/AudioSnapshot.hpp>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -31,6 +32,7 @@ struct Note {
     onezeroone::Voice voice{};
     onezeroone::Shared shared{};
     u32 steps[frames];
+    u32 track=0, frame=0;
     explicit Note(double hz,bool alternating=false) {
         onezeroone::initialize(voice,shared,5);
         for (int i=0;i<frames;++i) steps[i]=pitch(hz*(alternating?(i<frames/2?.5:1.5):1.));
@@ -40,7 +42,9 @@ struct Note {
     void release() { onezeroone::release(voice,shared,5); }
     void destroy() { onezeroone::destroy(voice,shared,5); }
     void block(const Patch& p,i32* out) {
-        onezeroone::render(voice,shared,5,out,p.p,steps);
+        onezeroone::render(voice,shared,5,out,p.p,steps,
+            opxy::AudioContext(track,nullptr,0,nullptr,nullptr,nullptr,frame,true));
+        ++frame;
         for (int i=0;i<frames;++i) check(out[i]>=-maximum && out[i]<=maximum,"output above half-scale Q31");
     }
 };
@@ -52,6 +56,33 @@ Signal render(const Patch& p,double hz,int blocks=400,int off=-1,bool alternatin
         note.block(p,out.data()+frames*b);
     }
     return out;
+}
+struct Player {
+    onezeroone::Voice voice{};
+    onezeroone::Shared* shared;
+    u32 owner, track;
+    u32 steps[frames];
+    explicit Player(onezeroone::Shared& s,u32 id,u32 trk,double hz)
+        : shared(&s),owner(id),track(trk) {
+        onezeroone::initialize(voice,s,owner);
+        setPitch(hz);
+        start();
+    }
+    void setPitch(double hz) { for (int i=0;i<frames;++i) steps[i]=pitch(hz); }
+    void start() { onezeroone::start(voice,*shared,owner); }
+    void release() { onezeroone::release(voice,*shared,owner); }
+    void destroy() { onezeroone::destroy(voice,*shared,owner); }
+    void block(const Patch& p,u32 frame,i32* out,u32 contextTrack=~0u,bool valid=true) {
+        const u32 trk=contextTrack==~0u?track:contextTrack;
+        onezeroone::render(voice,*shared,owner,out,p.p,steps,
+            opxy::AudioContext(trk,nullptr,0,nullptr,nullptr,nullptr,frame,valid));
+        for (int i=0;i<frames;++i) check(out[i]>=-maximum && out[i]<=maximum,"output above half-scale Q31");
+    }
+};
+u32 phaseTravel(Player& v,const Patch& p,u32 frame,i32* out,u32 contextTrack=~0u,bool valid=true) {
+    const u32 before=v.voice.phase;
+    v.block(p,frame,out,contextTrack,valid);
+    return v.voice.phase-before;
 }
 // Coherent Hann-window component amplitude, in full-scale units. Validate
 // both the detection and a nearby rejected frequency with a known clean sine.
@@ -353,5 +384,211 @@ void lifecycle() {
     }
     std::printf("Peak sweep %.6f FS; destroyed voice silent; clean retrigger\n",peak);
 }
+void shared_glide() {
+    Patch p; p.set(15,.75);
+    i32 out[frames], aOut[frames], bOut[frames];
+
+    // Staggered overlap on one track: the new voice slides from the held one.
+    {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220);
+        check(phaseTravel(a,p,0,out)==pitch(220)*frames,"first held voice must start at pitch");
+        check(phaseTravel(a,p,1,out)==pitch(220)*frames,"held voice drifted without a pitch change");
+        Player b(s,2,0,440);
+        const u32 tb=phaseTravel(b,p,2,bOut);
+        check(tb>pitch(220)*frames && tb<pitch(230)*frames,"new Poly voice must glide from a held voice on its track");
+        check(phaseTravel(a,p,2,aOut)==pitch(220)*frames,"held voice must stay put while another voice glides");
+        onezeroone::Shared solo{};
+        Player control(solo,1,0,220);
+        phaseTravel(control,p,0,out);
+        phaseTravel(control,p,1,out);
+        check(phaseTravel(control,p,2,out)==pitch(220)*frames && std::equal(aOut,aOut+frames,out),
+              "held voice output changed when another voice started");
+    }
+
+    // Tracks are independent; each track glides only from its own held voice.
+    {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220), d(s,2,1,330);
+        check(phaseTravel(a,p,0,out)==pitch(220)*frames,"track 0 first voice");
+        check(phaseTravel(d,p,0,out)==pitch(330)*frames,"track 1 first voice");
+        Player c(s,3,0,440), e(s,4,1,550), b(s,5,2,660);
+        const u32 tc=phaseTravel(c,p,1,out);
+        const u32 te=phaseTravel(e,p,1,out);
+        const u32 tb=phaseTravel(b,p,1,out);
+        check(tc>pitch(220)*frames && tc<pitch(230)*frames,"track 0 new voice must glide from track 0 held voice");
+        check(te>pitch(330)*frames && te<pitch(340)*frames,"track 1 new voice must glide from track 1 held voice");
+        check(tb==pitch(660)*frames,"voice on a track with no held voice must start at pitch");
+        check(phaseTravel(a,p,1,out)==pitch(220)*frames && phaseTravel(d,p,1,out)==pitch(330)*frames,
+              "held voices changed when another track started");
+    }
+
+    // Simultaneous starts never seed each other, in either render order.
+    for (int order=0;order<2;++order) {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220), b(s,2,0,440);
+        u32 ta,tb;
+        if (!order) { ta=phaseTravel(a,p,0,out); tb=phaseTravel(b,p,0,out); }
+        else { tb=phaseTravel(b,p,0,out); ta=phaseTravel(a,p,0,out); }
+        check(ta==pitch(220)*frames && tb==pitch(440)*frames,
+              "same-block starts must not glide from each other");
+    }
+    // Two new voices while one is held both slide from the prior-block held voice.
+    for (int order=0;order<2;++order) {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220);
+        check(phaseTravel(a,p,0,out)==pitch(220)*frames,"simultaneous anchor voice");
+        Player b(s,2,0,440), c(s,3,0,660);
+        u32 tb,tc;
+        if (!order) { phaseTravel(a,p,1,out); tb=phaseTravel(b,p,1,out); tc=phaseTravel(c,p,1,out); }
+        else { tc=phaseTravel(c,p,1,out); tb=phaseTravel(b,p,1,out); phaseTravel(a,p,1,out); }
+        check(tb>pitch(220)*frames && tb<pitch(230)*frames
+              && tc>pitch(220)*frames && tc<pitch(230)*frames,
+              "simultaneous new voices must both glide from the held voice, not each other");
+    }
+
+    // A new Poly note is a known start: even a small change below the Legato
+    // jump threshold must still begin at the held pitch.
+    {
+        Patch full=p; full.set(15,1.0);
+        onezeroone::Shared s{};
+        Player a(s,1,0,220);
+        check(phaseTravel(a,full,0,out)==pitch(220)*frames,"full Porta anchor");
+        Player b(s,2,0,225);
+        const u32 tb=phaseTravel(b,full,1,out);
+        // Within one cent of the anchor, allowing for fixed-point log interpolation.
+        check(std::abs(1200.*std::log2(double(tb)/(pitch(220)*frames)))<1.,
+              "Poly note near the held pitch must still start from the held pitch");
+    }
+
+    // Held-voice retuning keeps its voice-local Legato glide.
+    {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220), b(s,2,0,330);
+        check(phaseTravel(a,p,0,out)==pitch(220)*frames && phaseTravel(b,p,0,out)==pitch(330)*frames,
+              "legato anchors");
+        a.setPitch(440);
+        const u32 ta=phaseTravel(a,p,1,out);
+        check(ta>pitch(220)*frames && ta<pitch(230)*frames,
+              "held voice retune must not use another voice's pitch");
+        check(phaseTravel(b,p,1,out)==pitch(330)*frames,"bystander changed during held retune");
+    }
+
+    // New voice uses the most recent other held voice's sounding pitch,
+    // frozen from the prior block for render-order independence.
+    {
+        auto run=[&](bool cFirst,u32& cTravel,Signal& cSignal) {
+            onezeroone::Shared s{};
+            i32 buf[frames], cbuf[frames];
+            Player a(s,1,0,220);
+            check(phaseTravel(a,p,0,buf)==pitch(220)*frames,"mid-glide anchor");
+            Player b(s,2,0,440);
+            for (u32 f=1;f<=80;++f) {
+                phaseTravel(a,p,f,buf);
+                phaseTravel(b,p,f,buf);
+            }
+            Player c(s,3,0,660);
+            if (cFirst) {
+                cTravel=phaseTravel(c,p,81,cbuf);
+                phaseTravel(b,p,81,buf);
+                phaseTravel(a,p,81,buf);
+            } else {
+                phaseTravel(a,p,81,buf);
+                phaseTravel(b,p,81,buf);
+                cTravel=phaseTravel(c,p,81,cbuf);
+            }
+            cSignal.assign(cbuf,cbuf+frames);
+        };
+        u32 first=0, second=0;
+        Signal firstSignal, secondSignal;
+        run(false,first,firstSignal);
+        run(true,second,secondSignal);
+        check(first>pitch(240)*frames && first<pitch(350)*frames,
+              "new voice must glide from the most recent held voice's sounding pitch, not an older voice or its target");
+        check(first==second && std::equal(firstSignal.begin(),firstSignal.end(),secondSignal.begin()),
+              "same-frame render order must not change a new voice's prior-block glide source");
+    }
+
+    // Release removes a voice from shared glide even while its tail is audible.
+    {
+        Patch env=p; env.set(14,.75); env.set(8,.05); env.set(9,.15); env.set(10,.85); env.set(11,.7);
+        onezeroone::Shared s{};
+        Player a(s,1,0,220);
+        for (u32 f=0;f<12;++f) phaseTravel(a,env,f,out);
+        a.release();
+        Player b(s,2,0,440);
+        const u32 ta=phaseTravel(a,env,12,aOut);
+        const u32 tb=phaseTravel(b,p,12,bOut);
+        check(!std::all_of(aOut,aOut+frames,silent),"release tail must remain audible");
+        check(tb==pitch(440)*frames,"released voice must not seed a new glide");
+        check(ta>0,"released voice stopped advancing its phase");
+    }
+
+    // Destroy removes held state; the same voice storage can start again and
+    // glide from the remaining held voice.
+    {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220), b(s,2,0,330);
+        check(phaseTravel(a,p,0,out)==pitch(220)*frames && phaseTravel(b,p,0,out)==pitch(330)*frames,
+              "destroy anchors");
+        check(phaseTravel(a,p,1,out)==pitch(220)*frames && phaseTravel(b,p,1,out)==pitch(330)*frames,
+              "destroy held anchors");
+        a.destroy();
+        a.setPitch(550);
+        a.start();
+        const u32 ta=phaseTravel(a,p,2,aOut);
+        check(ta>pitch(330)*frames && ta<pitch(340)*frames,
+              "reused voice must glide from the remaining held voice");
+        check(phaseTravel(b,p,2,bOut)==pitch(330)*frames,"remaining held voice changed");
+        a.destroy();
+        b.destroy();
+        Player c(s,3,0,440);
+        check(phaseTravel(c,p,3,out)==pitch(440)*frames,
+              "destroy must remove held voices from shared glide");
+    }
+
+    // Porta zero bypasses shared glide.
+    {
+        Patch z=p; z.set(15,0);
+        onezeroone::Shared s{};
+        Player a(s,1,0,220);
+        check(phaseTravel(a,p,0,out)==pitch(220)*frames,"zero-porta anchor");
+        Player b(s,2,0,440);
+        check(phaseTravel(b,z,1,out)==pitch(440)*frames,"Porta zero must bypass shared glide");
+    }
+
+    // Invalid contexts neither glide nor seed.
+    {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220);
+        check(phaseTravel(a,p,0,out)==pitch(220)*frames,"invalid-context anchor");
+        Player b(s,2,0,440), d(s,3,0,440);
+        check(phaseTravel(b,p,1,out,8,true)==pitch(440)*frames,
+              "unassigned track context must bypass shared glide");
+        check(phaseTravel(d,p,1,out,~0u,false)==pitch(440)*frames,
+              "context without a frame must bypass shared glide");
+    }
+    {
+        onezeroone::Shared s{};
+        Player a(s,1,0,220);
+        check(phaseTravel(a,p,0,out,~0u,false)==pitch(220)*frames,"invalid prior context render");
+        Player b(s,2,0,440);
+        check(phaseTravel(b,p,1,out)==pitch(440)*frames,
+              "voice rendered with an invalid context must not seed shared glide");
+    }
+
+    // The 16-bit frame ID wraps from 65535 to zero; track 7 is still valid.
+    {
+        onezeroone::Shared s{};
+        Player a(s,1,7,220);
+        check(phaseTravel(a,p,0xfffe,out)==pitch(220)*frames,"wrap anchor");
+        check(phaseTravel(a,p,0xffff,out)==pitch(220)*frames,"wrap held");
+        Player b(s,2,7,440);
+        const u32 tb=phaseTravel(b,p,0,out);
+        check(tb>pitch(220)*frames && tb<pitch(230)*frames,"frame ID must wrap at 16 bits on track 7");
+    }
+
+    std::printf("Shared Poly glide: staggered, tracks, simultaneous, near-target, sounding/order, release, destroy, zero Porta, invalid context, 16-bit wrap\n");
 }
-int main() { sources();widthEdges();width();envelope_and_tracking();resonance();vca();glide();lifecycle(); }
+}
+int main() { sources();widthEdges();width();envelope_and_tracking();resonance();vca();glide();lifecycle();shared_glide(); }
