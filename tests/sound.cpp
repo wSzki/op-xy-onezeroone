@@ -87,6 +87,8 @@ u32 phaseTravel(Player& v,const Patch& p,u32 frame,i32* out,u32 contextTrack=~0u
 // Coherent Hann-window component amplitude, in full-scale units. Validate
 // both the detection and a nearby rejected frequency with a known clean sine.
 double line(const Signal& x,double f,int start,int count) {
+    check(start>=0 && count>1 && start<=static_cast<int>(x.size())-count,
+          "tone measurement window outside rendered audio");
     double re=0.,im=0.;const double phase=tau*f/rate;
     for (int j=0;j<count;++j) {
         const double s=x[start+j]/2147483648.*(1.-std::cos(tau*j/(count-1)));
@@ -242,10 +244,10 @@ void envelope_and_tracking() {
     std::printf("Long/short decay at C2 H4 %+.1f dB; long/short filter release %+.1f dB\n",db(b,a),release);
 }
 void filtered_saw_peak() {
-    // Held C2 through a resonant filter: settle, then measure 16k samples.
+    // Measure each patch after the initial transient.
     Patch p; p.set(0,.82); p.set(1,1); p.set(6,1); p.set(13,.75);
     const Signal resonant=render(p,c2);
-    const double ratio=db(line(resonant,3*c2,16384,16000),line(resonant,c2,16384,16000));
+    const double ratio=db(steady(resonant,3*c2),steady(resonant,c2));
     check(ratio>-2,"resonant C2 third harmonic lost relative to fundamental");
 
     // Keep resonance at maximum when adding the sub oscillator.
@@ -253,7 +255,7 @@ void filtered_saw_peak() {
     const Signal pcm=render(p,c2);
     i32 peak=0;
     for (const i32 s:pcm) peak=std::max(peak,std::abs(s));
-    const double bass=line(pcm,c2/2,16384,16000);
+    const double bass=steady(pcm,c2/2);
     check(peak<maximum,"full saw plus sub reached half-scale PCM limit");
     check(bass>.05,"filtered saw plus sub bass lost meaningful amplitude");
     std::printf("Resonant C2 H3/H1 %+.2f dB; saw+sub peak %d/%d, bass %.3f\n",ratio,peak,maximum,bass);
