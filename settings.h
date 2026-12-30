@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #pragma once
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 namespace onezeroone {
 enum Mode : opxy::u32 { High, Low, SquareDownOne, SquareDownTwo, PulseDownTwo };
 inline Mode mode(opxy::i32 word) {

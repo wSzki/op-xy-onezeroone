@@ -1,23 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
 #include "../display.cpp"
+#include <opxy/testing/Doubles.hpp>
 #include <cassert>
 #include <cstring>
-
-namespace { opxy::draw::ShiftRow panel; }
-extern "C" const opxy::draw::ShiftRow* opxy_synth_shift(opxy::u32) { return &panel; }
 
 int main() {
     onezeroone::DisplayState state;
     opxy::draw::Input input{};
+    opxy::draw::ShiftRow panel{};
     onezeroone::Frame frame{};
     onezeroone::display_reset(state);
+    input.track = 7;
     input.reduced_motion = 1;
     input.slots[3] = 0x10000000;
     input.slots[4] = 0x40000000;
-    auto page = [&](unsigned n) {
+    auto page = [&](unsigned n, bool started = false) {
         panel.line = n;
         for (unsigned i = 0; i < 4; ++i) input.shown[i] = static_cast<opxy::u8>(4 * n + i);
-        onezeroone::display(state, input, frame);
+        opxy::testing::setSynthShiftRow(input.track, panel);
+        const opxy::SynthScreenInput screen{input, started, {}, {}, {}};
+        onezeroone::display(state, screen, frame);
     };
 
     auto expect_row = [&](unsigned title, const char* const (&labels)[4], const char* const (&values)[4]) {
@@ -53,6 +55,9 @@ int main() {
     panel.held = 0;
     page(1);
     expect_row(0, {"width", "pulse", "saw", "sub"}, {"50", "0", "0", "0"});
+    input.slots[4] = 0x7fffffff;
+    page(1);
+    assert(!std::strcmp(frame.header[0], "100"));
 
     using opxy::draw::unit;
     input = {};
@@ -142,7 +147,7 @@ int main() {
     input.held_notes = 2;
     input.note_serial = 2;
     input.elapsed = 154;
-    page(0);
+    page(0, true);
     assert(!std::memcmp(resting.nodes, frame.nodes, sizeof frame.nodes));
     input.held_notes = 0;
     input.note_off_serial = 2;

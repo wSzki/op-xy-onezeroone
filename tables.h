@@ -2,7 +2,7 @@
 // Copyright (C) 2026 Andrew GG. Active 44.1 kHz tables from S1Vave e837018,
 // firmware/gen/obv_tables.h (tools/gen_tables.py). No runtime initialization.
 #pragma once
-#include <opxy/types.hpp>
+#include <opxy/core/Types.hpp>
 namespace onezeroone { namespace table {
 static const opxy::u16 svfG[137] = {
     2,3,3,3,3,3,3,4,4,4,4,5,5,5,5,6,6,6,7,7,

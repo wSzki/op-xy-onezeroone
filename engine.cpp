@@ -4,8 +4,8 @@
 #include "core.h"
 #include "settings.h"
 #include "tables.h"
-#include <opxy/divide.hpp>
-#include <opxy/q31.hpp>
+#include <opxy/math/Divide.hpp>
+#include <opxy/math/Q31.hpp>
 
 namespace onezeroone {
 namespace dsp {
