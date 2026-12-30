@@ -5,6 +5,6 @@
 #include <opxy/ui/PageHeader.hpp>
 
 namespace onezeroone {
-using Frame = opxy::draw::ExtendedFrame<0, 0, 52, 16, 2, false>;
+using Frame = opxy::draw::ExtendedFrame<0, 0, 53, 16, 2, false>;
 struct DisplayState { opxy::draw::PageHeader header; };
 }

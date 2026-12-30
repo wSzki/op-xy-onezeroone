@@ -14,7 +14,16 @@ For Legato, keep the voice-local glide. The synth sees the pitch stream
 and voice lifecycle, not the held-key stack. Use a pitch
 jump above 1/32 of the previous increment to distinguish a note change from
 slow modulation. Test hard bends separately: the signal is ambiguous.
-Mode is a three-choice waveform selector. Use disposable projects only.
+Sub Type keeps the `mode` preset key. Use disposable projects only.
+
+In emu-xy, stock Mono destroyed the held voice before starting a new one
+on overlap and on return to a held key. Detached notes sent release first.
+Poly can also destroy a held voice. Do not treat destruction alone as proof
+of a Mono slide.
+
+Keep the Porta scale above the dial shadow. Type has 32 pixels between
+positions, leaving room for a recessed note bar. It follows the selected
+track, not the amplitude envelope.
 
 ### Open-XY 2.1 migration
 

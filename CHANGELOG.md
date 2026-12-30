@@ -4,8 +4,11 @@
 
 Porta now runs inside OneZeroOne on the unmodified SDK. In Poly, only the
 incoming note slides from a held note on the same track. Use Poly or Legato
-with stock portamento off. Mode selects the sub waveform only. The old
+with stock portamento off. Sub Type selects the sub waveform. The old
 five-position Mode values are not compatible with this trial.
+
+The Type switch has more space between waveforms and a dim red note bar
+underneath. All ten Porta scale marks remain visible around the dial.
 
 ## 2026-12-30
 

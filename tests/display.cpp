@@ -31,6 +31,8 @@ int main() {
     };
 
     page(0);
+    assert(frame.nodes[52].x == opxy::draw::hidden_x * opxy::draw::unit);
+    assert(frame.nodes[52].y == opxy::draw::hidden_y * opxy::draw::unit);
     expect_row(0, {"cutoff", "reso", "env amt", "noise"}, {"0", "0", "0", "13"});
     page(1);
     expect_row(0, {"width", "pulse", "saw", "sub"}, {"50", "0", "0", "0"});
@@ -45,11 +47,11 @@ int main() {
     panel.values[6] = 0x3fffffff;
     panel.values[7] = 0x50000000;
     page(1);
-    expect_row(0, {"mode", "key track", "vca", "porta"}, {"-2 Pls", "25", "Gate", "63"});
+    expect_row(0, {"sub type", "key track", "vca", "porta"}, {"-2 Pls", "25", "Gate", "63"});
     panel.values[6] = 0x40000000;
     page(0);
     expect_row(0, {"attack", "decay", "sustain", "release"}, {"13", "25", "50", "75"});
-    expect_row(8, {"mode", "key track", "vca", "porta"}, {"-2 Pls", "25", "Env", "63"});
+    expect_row(8, {"sub type", "key track", "vca", "porta"}, {"-2 Pls", "25", "Env", "63"});
     page(1);
     assert(!std::strcmp(frame.header[2], "Env"));
     panel.held = 0;
@@ -105,7 +107,7 @@ int main() {
         assert(frame.nodes[node].y == y * unit && frame.nodes[node + 1].y == y * unit);
     };
     const char* names[] = {"-1 Sqr", "-2 Sqr", "-2 Pls"};
-    const int type_y[] = {90, 145, 200};
+    const int type_y[] = {90, 122, 154};
     panel.held = 1;
     for (int i = 0; i < 3; ++i) {
         const int value = (0x7fffffff / 3) * i + (0x7fffffff / 6);
@@ -139,16 +141,62 @@ int main() {
     assert(dial.cos < 0 && dial.sin > 0);
     assert(frame.nodes[20].y == 205 * unit);
 
-    // Neither time nor note activity moves the controls.
+    // The note LED is a single extra node; note activity never moves other controls.
+    const auto& led = frame.nodes[52];
+    auto expect_led = [&](bool lit) {
+        if (lit) {
+            assert(led.x == 144 * unit && led.y == 196 * unit);
+        } else {
+            assert(led.x == opxy::draw::hidden_x * unit && led.y == opxy::draw::hidden_y * unit);
+        }
+        assert(led.scale == unit && led.cos == unit && led.sin == 0);
+        assert(led.paint == opxy::draw::Paint::keep);
+    };
+    auto expect_controls = [&](const onezeroone::Frame& before) {
+        for (unsigned i = 0; i < 52; ++i)
+            assert(!std::memcmp(&before.nodes[i], &frame.nodes[i], sizeof before.nodes[i]));
+    };
+    expect_led(false);
     const auto resting = frame;
     input.held_notes = 2;
     input.note_serial = 2;
     input.elapsed = 154;
     page(0, true);
-    assert(!std::memcmp(resting.nodes, frame.nodes, sizeof frame.nodes));
+    expect_led(true);
+    expect_controls(resting);
+    // A held chord stays lit through a partial release.
+    input.held_notes = 1;
+    input.note_off_serial = 1;
+    page(0);
+    expect_led(true);
+    expect_controls(resting);
+    // The last release turns it dark.
     input.held_notes = 0;
     input.note_off_serial = 2;
+    page(0);
+    expect_led(false);
+    expect_controls(resting);
+    // A short started note shows for a frame even after all keys are up.
+    input.note_serial = 3;
+    page(0, true);
+    expect_led(true);
+    expect_controls(resting);
+    page(0);
+    expect_led(false);
+    expect_controls(resting);
+
+    // Note activity does not move controls while the Shift row is held.
     panel.held = 1;
     page(0);
-    assert(!std::memcmp(resting.nodes, frame.nodes, sizeof frame.nodes));
+    const auto shifted = frame;
+    input.held_notes = 1;
+    input.note_serial = 4;
+    page(0, true);
+    expect_led(true);
+    expect_controls(shifted);
+    input.held_notes = 0;
+    input.note_off_serial = 3;
+    page(0);
+    expect_led(false);
+    expect_controls(shifted);
 }

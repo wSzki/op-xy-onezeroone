@@ -98,13 +98,20 @@
   <path id="onezeroone_node_45" fill="#161616" stroke="#414141" stroke-width="1" d="M-10 7 V-7 L-9 -8 H9 L10 -7 V7 M-9 -7 H9 M-9 -5 H9 M-9 -3 H9 M-9 4 H9 M-9 6 H9"/>
   <path id="onezeroone_node_46" fill="#F2F2F2" d="M-9 -1 H9 V1 H-9 Z"/>
 
-  <path fill="#101010" d="M129 81 H139 V210 H129 Z"/>
+  <path fill="#515151" d="M130 82 H140 V164 H130 Z"/>
+  <path fill="#101010" d="M129 81 H139 V163 H129 Z"/>
   <text transform="matrix(1 0 0 1 149 87)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-1</text>
   <path fill="none" stroke="#DADADA" stroke-width="1" d="M144 96 H148 V91 H153 V96 H158 V91 H162"/>
-  <text transform="matrix(1 0 0 1 149 142)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-2</text>
-  <path fill="none" stroke="#DADADA" stroke-width="1" d="M144 151 H148 V146 H153 V151 H158 V146 H162"/>
-  <text transform="matrix(1 0 0 1 149 197)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-2</text>
-  <path fill="none" stroke="#DADADA" stroke-width="1" d="M144 206 H148 V201 H150 V206 H158 V201 H160 V206 H162"/>
+  <text transform="matrix(1 0 0 1 149 119)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-2</text>
+  <path fill="none" stroke="#DADADA" stroke-width="1" d="M144 128 H148 V123 H153 V128 H158 V123 H162"/>
+  <text transform="matrix(1 0 0 1 149 151)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="9px">-2</text>
+  <path fill="none" stroke="#DADADA" stroke-width="1" d="M144 160 H148 V155 H150 V160 H158 V155 H160 V160 H162"/>
+  <text transform="matrix(1 0 0 1 133 185)" fill="#DADADA" font-family="UniversNextPro-Light" font-size="8px">NOTE</text>
+  <!-- Recessed lens: the lower lip catches the panel light. -->
+  <path fill="#595959" d="M134 191 H154 V201 L153 202 H135 L134 201 Z"/>
+  <path fill="#191919" d="M134 191 L135 190 H153 L154 191 V200 L153 201 H135 L134 200 Z"/>
+  <path fill="#090909" d="M136 192 H152 V200 H136 Z"/>
+  <path fill="#351A1A" d="M137 193 H151 V199 H137 Z"/>
   <path id="onezeroone_node_47" fill="#141414" stroke="#494949" stroke-width="1" d="M-7 8 V-7 H7 V8 M-6 -6 H6 M-6 -4 H6 M-6 4 H6 M-6 6 H6"/>
   <path id="onezeroone_node_48" fill="#F2F2F2" d="M-6 -1 H6 V1 H-6 Z"/>
   <text transform="matrix(1 0 0 1 328 74)" fill="#EAEAEA" font-family="UniversNextPro-Light" font-size="9px">ENV</text>
@@ -113,17 +120,19 @@
   <path id="onezeroone_node_50" fill="#F2F2F2" d="M-6 -1 H6 V1 H-6 Z"/>
   <text transform="matrix(1 0 0 1 325 134)" fill="#EAEAEA" font-family="UniversNextPro-Light" font-size="9px">GATE</text>
   <text transform="matrix(1 0 0 1 323 158)" fill="#F0F0F0" font-family="UniversNextPro-Light" font-size="8px">PORTA</text>
-  <path fill="none" stroke="#C6C6C6" stroke-width="1.2" d="M324 197 L326 195 M319 189 L322 188 M319 179 L322 180 M324 171 L326 173 M332 166 L333 169 M342 166 L341 169 M350 171 L348 173 M355 179 L352 180 M355 189 L352 188 M350 197 L348 195"/>
   <circle cx="339" cy="189" r="16" fill="#313131"/>
   <circle cx="339" cy="188" r="15.5" fill="#272727"/>
   <circle cx="338.5" cy="187" r="15" fill="#1B1B1B"/>
   <circle cx="338" cy="186" r="14.5" fill="#0A0A0A"/>
+  <path fill="none" stroke="#C6C6C6" stroke-width="1.2" d="M324 197 L326 195 M319 189 L322 188 M319 179 L322 180 M324 171 L326 173 M332 166 L333 169 M342 166 L341 169 M350 171 L348 173 M355 179 L352 180 M355 189 L352 188 M350 197 L348 195"/>
   <circle cx="337" cy="184" r="14" fill="#323232"/>
   <circle cx="336.5" cy="183.5" r="13.5" fill="#535353"/>
   <circle cx="337" cy="184" r="13" fill="#121212"/>
   <circle cx="336.5" cy="183.5" r="11.5" fill="#1D1D1D"/>
   <circle cx="336" cy="183" r="10.5" fill="#242424"/>
   <path id="onezeroone_node_51" fill="#F2F2F2" d="M-1.3 -14 H1.3 V-5 H-1.3 Z"/>
+  <path id="onezeroone_node_52" fill="#9D2521" stroke="#771E1B" stroke-width="1" d="M-6.5 -2.5 H6.5 V2.5 H-6.5 Z"/>
+  <path fill="#69312E" d="M138 193 H150 V194 H138 Z"/>
   <circle id="onezeroone_palette_0" cx="640" cy="0" r="1" fill="#FFFFFF" stroke="#FFFFFF" stroke-width="1"/>
   <circle id="onezeroone_palette_1" cx="640" cy="0" r="1" fill="#676767" stroke="#676767" stroke-width="1"/>
 </g>

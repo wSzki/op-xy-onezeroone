@@ -9,7 +9,7 @@ inline void display_reset(DisplayState& state) { state.header.reset(); }
 inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Frame& frame) {
     using namespace opxy::draw;
     const char* const normal[8] = {"Cutoff", "Reso", "Env Amt", "Noise", "Width", "Pulse", "Saw", "Sub"};
-    const char* const shifted[8] = {"Attack", "Decay", "Sustain", "Release", "Mode", "Key Track", "VCA", "Porta"};
+    const char* const shifted[8] = {"Attack", "Decay", "Sustain", "Release", "Sub Type", "Key Track", "VCA", "Porta"};
     const char* const modes[] = {"-1 Sqr", "-2 Sqr", "-2 Pls"};
     const auto slots = input.slots();
     const auto instrument = input.track().asInstrument();
@@ -52,7 +52,7 @@ inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Fr
         fader(35 + 3 * i, x[i], row.values[i]);
     }
 
-    const opxy::i32 sub_y = 90 + 55 * static_cast<opxy::i32>(selected);
+    const opxy::i32 sub_y = 90 + 32 * static_cast<opxy::i32>(selected);
     place(frame, 47, 134 * unit, sub_y * unit, unit, 0, Paint::keep);
     place(frame, 48, 134 * unit, sub_y * unit, unit, 0, Paint::keep);
     const opxy::i32 vca_y = vcaIsEnv(row.values[6]) ? 90 : 114;
@@ -62,5 +62,11 @@ inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Fr
     // Porta Time dial, art pointing up at centre.
     place(frame, 51, 337 * unit, 184 * unit, unit, 0, Paint::keep);
     turn(frame, 51, sweep(row.values[7], 1350));
+
+    // A short note can start and end between two screen updates.
+    if (input.heldNotes().valueOr(0) || input.noteStarted())
+        place(frame, 52, 144 * unit, 196 * unit, unit, 0, Paint::keep);
+    else
+        hide(frame, 52);
 }
 }

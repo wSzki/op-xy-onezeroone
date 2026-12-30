@@ -1,21 +1,21 @@
 # OneZeroOne
 
-**Experimental DSP glide.** Use a fresh project. This branch changes the saved Mode choices.
+**Experimental DSP glide.** Use a fresh project. Sub Type has three choices instead of the former five Mode choices.
 
 OneZeroOne is an SH-101-inspired synth for the OP-XY. Mix saw, pulse, sub and noise through a four-pole low-pass filter. The panel shows all 16 settings on every page.
 
 ## Controls
 
-On M1, press any encoder to switch between pages 1 and 2. Hold Shift to edit the ADSR envelope on page 1 or Mode, Key Track, VCA and Porta on page 2.
+On M1, press any encoder to switch between pages 1 and 2. Hold Shift to edit the ADSR envelope on page 1 or Sub Type, Key Track, VCA and Porta on page 2.
 
 | Page | Encoder 1 | Encoder 2 | Encoder 3 | Encoder 4 |
 | --- | --- | --- | --- | --- |
 | 1 | Cutoff | Resonance | Filter Env amount | Noise |
 | 2 | Width | Pulse | Saw | Sub |
 | Shift + 1 | Attack | Decay | Sustain | Release |
-| Shift + 2 | Mode | Key Track | VCA | Porta |
+| Shift + 2 | Sub Type | Key Track | VCA | Porta |
 
-### Mode: sub waveform
+### Sub Type
 
 On M1 page 2, hold Shift and turn encoder 1. Choose a square wave one or two octaves down, or a pulse two octaves down. Stock firmware selects the sounding note. There is no HI/LO override.
 
