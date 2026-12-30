@@ -2,6 +2,13 @@
 
 ## 2026-12-30
 
+### Balanced resonance trial
+
+Keep the original damping curve. Reduce input after the mixer clamp, using
+the smoothed resonance so that held notes follow encoder changes. Cap makeup
+gain at 1.25× because 2× clipped the output on the Sub Bass stress case.
+Compare with the unchanged engine and the half-drive, 2× trial.
+
 ### Held-note controls
 
 Keep the original mixer and modulation values at rest. Ramp mixer gains

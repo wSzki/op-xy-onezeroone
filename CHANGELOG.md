@@ -2,6 +2,9 @@
 
 ## Experimental branch
 
+Above 50% resonance, the filter now receives less drive. This lets the
+resonant tone stand out without turning up the entire mix.
+
 On held notes, Saw, Pulse, Sub and Noise now ramp between levels. Env Amount
 and Key Track move smoothly without slowing envelope attacks or pitch changes.
 

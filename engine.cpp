@@ -416,6 +416,10 @@ inline void render(Voice& v, Shared& shared, u32, opxy::Output out, opxy::Parame
     for (u32 block = 0; block < opxy::block_frames; block += 16) {
         tickEnvelope(v, c);
         tickFilter(v, c, stepAt(block));
+        // Damping reaches 3992 at 50% resonance. Above it, ease the drive
+        // down to half without changing the feedback or the mixer balance.
+        const i32 trim = limit(3992 - v.smoothDamp, 0, 4096);
+        const i32 drive = 8192 - trim;  // Q13
         const bool released = v.stage == release_stage || v.stage == envelope_idle;
         const i32 target = c.vcaEnv ? v.envelope >> 10 : (released ? 0 : unityGain);
         // Gate takes 128 samples (2.9 ms) end to end. The Env limit is above
@@ -445,12 +449,15 @@ inline void render(Voice& v, Shared& shared, u32, opxy::Output out, opxy::Parame
             if (subGain) sum += (subGain * nextSub(v.previousSub, v.subPhase, subStep, c.subWidth)) >> 6;
             if (noiseGain) sum += (noiseGain * noise(v)) >> 6;
             const i32 mixed = limit(sum >> 7, -65535, 65535);
-            const i32 lp = lowpass(v.resonant, v.first, mixed);
+            const i32 lp = lowpass(v.resonant, v.first, (mixed * drive) >> 13);
             const i32 y = lowpass(v.plain, v.second, lp);
+            // Recover up to 1.25x, not 2x: the resonant peak is already
+            // sustained by feedback and needs headroom on loud bass notes.
+            const i32 balanced = y + ((y * trim) >> 14);
             // Interpolate at audio rate. The Q14 gain is always 0..16384:
             // full Gate preserves the dry sample and either mode fits half-scale Q31.
             gain16 += delta;
-            out[i] = limit(y, -65536, 65535) * (gain16 >> 4);
+            out[i] = limit(balanced, -65536, 65535) * (gain16 >> 4);
         }
     }
     v.mix = c.mix;

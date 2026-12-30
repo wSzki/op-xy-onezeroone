@@ -17,6 +17,10 @@ On M1, press any encoder to switch between pages 1 and 2. Hold Shift to edit the
 | Shift + 1 | Attack | Decay | Sustain | Release |
 | Shift + 2 | Sub Type | Key Track | VCA | Porta |
 
+Above 50% resonance, the filter receives less oscillator drive so the
+resonant tone stands out. At maximum resonance the input is halved and
+the output gets a 1.25× boost. The lower half of the knob is unchanged.
+
 Cutoff now moves between the original filter settings. It smooths knob
 movement on held notes without delaying a new attack or the filter envelope.
 Env Amount and Key Track also smooth live knob changes. Saw, Pulse, Sub
@@ -89,8 +93,8 @@ with your own OS and the previous collection layout. Keep firmware and project f
 
 Run this in a full checkout with the same `SDK` as above. It compares the
 1.33 and 2.0 engines with glide bypassed and the same sub waveform, pitch, gate and noise inputs.
-The comparison uses the centres of the original cutoff steps. Between them,
-the new filter interpolates and the old one does not.
+The comparison uses the centres of the original cutoff steps and resonance
+below 50%. Interpolated cutoff and high-resonance drive are not parity cases.
 Each render writes raw Q31 audio. A successful `cmp` prints nothing.
 
 ```sh
