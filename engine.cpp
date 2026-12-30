@@ -14,26 +14,27 @@ static const i32 one = 1 << 24;
 static const i32 unityGain = 1 << 14;
 inline i32 limit(i32 x, i32 lo, i32 hi) { return x < lo ? lo : x > hi ? hi : x; }
 inline i32 cc(i32 word) { return word >> 24; }  // normalized positive Q31 -> 0..127
+static const i32 cutoffStep = 1 << 24;  // one of the original 128 knob positions
 
 struct Patch {
-    i32 cut, damping, depth, track, a, d, s, r;
-    i32 sawAndPulse, pulse, sub, noise;
+    i32 cut, damping, amount, track, a, d, s, r;
+    Mixer mix;
     u32 width, subShift, subWidth;
     bool vcaEnv;
 };
 inline Patch controls(opxy::Parameters p) {
     Patch c;
-    const i32 cut = cc(p[0]);
-    c.cut = table::cutoff[cut];
+    // The centre of each former CC bucket is a knot on the donor curve.
+    c.cut = limit(p[0] - cutoffStep / 2, 0, 127 * cutoffStep);
     // The donor's 2x resonance control tops out at CC 64. Use its active
     // 8192..-208 damping curve over the *whole* encoder, not half an encoder.
     c.damping = 8192 - (((p[1] >> 16) * 8400 + 16384) >> 15);
-    c.depth = cc(p[2]);
-    if (cut < 32) c.depth = c.depth * (75 + ((52 * cut) >> 5)) / 127;
-    if (c.depth > 80) c.depth = 80 + (c.depth - 80) * 6 / 8;
-    c.depth *= 244;
-    c.pulse = cc(p[5]); c.sawAndPulse = cc(p[6]) + c.pulse;
-    c.sub = cc(p[7]) * 7 / 4;
+    // Retain the old static values, with fractional bits for held-note motion.
+    c.amount = cc(p[2]) << 16;
+    c.mix.noise = cc(p[3]) * 6;
+    c.mix.pulse = cc(p[5]);
+    c.mix.sawAndPulse = cc(p[6]) + c.mix.pulse;
+    c.mix.sub = cc(p[7]) * 7 / 4;
     // Direct duty, 50% down to 5%, including when stock modulates the normal Width knob.
     c.width = 0x80000000u - (static_cast<u32>(p[4]) >> 16) * 58928u;
     c.a = table::attackK[cc(p[8])];
@@ -41,11 +42,10 @@ inline Patch controls(opxy::Parameters p) {
     const i32 s = cc(p[10]);
     c.s = (s + ((s * (127 - s) * 29) >> 12)) * (one / 127);
     c.r = table::releaseK[cc(p[11])];
-    c.track = cc(p[13]) * 256 / 127;
+    c.track = (cc(p[13]) * 256 / 127) << 8;
     const Mode sub = mode(p[12]);
     c.subShift = sub == SquareDownOne ? 1u : 2u;
     c.subWidth = sub == PulseDownTwo ? 0x40000000u : 0x80000000u;
-    c.noise = cc(p[3]) * 6;
     c.vcaEnv = vcaIsEnv(p[14]);
     return c;
 }
@@ -185,10 +185,49 @@ inline u32 glideTarget(Voice& v, u32 pitch, i32 porta) {
     return shift < 0 ? scaled >> -shift : scaled << shift;
 }
 
+template<unsigned shift = 6>
 inline i32 slew(i32 value, i32 target) {
     const i32 delta = target - value;
-    return value + (delta > 0 ? (delta + 63) >> 6 : delta >> 6);
+    return value + (delta > 0 ? (delta + ((1 << shift) - 1)) >> shift : delta >> shift);
 }
+
+// Two cascaded poles round off individual encoder clicks. Beyond one step
+// each pole takes up the excess twice as fast so a hard sweep stays responsive.
+inline i32 slewCutoff(i32 value, i32 target) {
+    const i32 delta = target - value;
+    const i32 excess = delta - limit(delta, -cutoffStep, cutoffStep);
+    return slew(value, target) + (excess >> 6);
+}
+
+inline i32 envDepth(i32 amount, i32 index) {
+    if (index < 32) amount = amount * (75 + ((52 * index) >> 5)) / 127;
+    if (amount > 80) amount = 80 + (amount - 80) * 6 / 8;
+    return amount * 244;
+}
+
+inline i32 depthAt(i32 amount, i32 index, i32 fraction) {
+    i32 depth = envDepth(amount, index);
+    if (index < 32 && fraction)
+        depth += opxy::q31::multiply(envDepth(amount, index + 1) - depth, fraction);
+    return depth;
+}
+
+inline i32 filterCutoff(i32 position, i32 amountQ16, i32 envelope) {
+    const i32 index = position >> 24;
+    const i32 fraction = (position & (cutoffStep - 1)) << 7;
+    i32 base = table::cutoff[index];
+    // The clamped last point has no fraction and no right neighbour.
+    if (fraction) base += opxy::q31::multiply(table::cutoff[index + 1] - base, fraction);
+    if (!amountQ16 || !envelope) return base;
+    const i32 amount = amountQ16 >> 16;
+    i32 depth = depthAt(amount, index, fraction);
+    // Only moving amounts need a second lookup. Interpolate after the
+    // nonlinear mapping so the knob cannot jump a whole depth step.
+    const i32 blend = amountQ16 & 65535;
+    if (blend) depth += ((depthAt(amount + 1, index, fraction) - depth) * blend) >> 16;
+    return base + (((envelope >> 9) * depth) >> 15);
+}
+
 inline Coefficients coefficients(i32 g, i32 damping) {
     const i32 den = 4096 + ((g * (g + damping)) >> 12);   // positive even at damping -208
     Coefficients c;
@@ -199,9 +238,18 @@ inline Coefficients coefficients(i32 g, i32 damping) {
 inline void tickFilter(Voice& v, const Patch& c, u32 pitch) {
     const bool first = v.smoothCut < 0;
     const i32 damping = first ? c.damping : slew(v.smoothDamp, c.damping);
-    v.smoothCut = first ? c.cut : slew(v.smoothCut, c.cut);
-    const i32 follow = c.track ? (relativePitch(pitch) * c.track) >> 8 : 0;
-    const i32 cut = limit(v.smoothCut + (((v.envelope >> 9) * c.depth) >> 15) + follow, 0, 136 * 256);
+    if (first) {
+        v.cutLag = v.smoothCut = c.cut;
+    } else if (v.cutLag != c.cut || v.smoothCut != c.cut) {
+        v.cutLag = slewCutoff(v.cutLag, c.cut);
+        v.smoothCut = slewCutoff(v.smoothCut, v.cutLag);
+    }
+    // About 11 ms per time constant. Smooth the two knobs only: pitch,
+    // slides and the live envelope still reach the filter on this tick.
+    v.smoothAmount = first ? c.amount : slew<5>(v.smoothAmount, c.amount);
+    v.smoothTrack = first ? c.track : slew<5>(v.smoothTrack, c.track);
+    const i32 follow = v.smoothTrack ? (relativePitch(pitch) * v.smoothTrack) >> 16 : 0;
+    const i32 cut = limit(filterCutoff(v.smoothCut, v.smoothAmount, v.envelope) + follow, 0, 136 * 256);
     if (cut == v.previousCut && damping == v.smoothDamp) return;
     const i32 slot = cut >> 8;
     i32 g = table::svfG[slot];
@@ -291,6 +339,12 @@ inline i32 noise(Voice& v) {
     v.noiseLow += (saw(s) - v.noiseLow) >> 1;
     return (v.noiseLow * 180) >> 8;
 }
+
+// Gain in Q6: the last sample of the block reaches the new level exactly.
+// Scale each source back before adding, since the full Q6 sum can exceed i32.
+inline i32 mixGain(i32 from, i32 to, i32 sample) {
+    return from * 64 + (to - from) * (sample + 1);
+}
 } // namespace dsp
 
 inline void initialize(Voice& v, Shared&, u32 owner) {
@@ -358,6 +412,7 @@ inline void render(Voice& v, Shared& shared, u32, opxy::Output out, opxy::Parame
         return residual < 0 && static_cast<u32>(-static_cast<opxy::i64>(residual)) > base
             ? 0u : base + static_cast<u32>(residual);
     };
+    const Mixer& fromMix = v.smoothCut < 0 ? c.mix : v.mix;
     for (u32 block = 0; block < opxy::block_frames; block += 16) {
         tickEnvelope(v, c);
         tickFilter(v, c, stepAt(block));
@@ -373,18 +428,22 @@ inline void render(Voice& v, Shared& shared, u32, opxy::Output out, opxy::Parame
             const u32 step = stepAt(i), subStep = step >> c.subShift;
             v.phase += step; v.subPhase += subStep;
             // Pulse = saw(ph) - saw(ph + width). Saw and pulse share the first BLEP.
-            i32 sum = c.sawAndPulse ? c.sawAndPulse * nextSaw(v.previousSaw, v.phase, step) : 0;
-            if (c.pulse) {
+            const i32 sawGain = mixGain(fromMix.sawAndPulse, c.mix.sawAndPulse, i);
+            const i32 pulseGain = mixGain(fromMix.pulse, c.mix.pulse, i);
+            const i32 subGain = mixGain(fromMix.sub, c.mix.sub, i);
+            const i32 noiseGain = mixGain(fromMix.noise, c.mix.noise, i);
+            i32 sum = sawGain ? (sawGain * nextSaw(v.previousSaw, v.phase, step)) >> 6 : 0;
+            if (pulseGain) {
                 const u32 shifted = v.phase + c.width;
                 // Width changes only between blocks. Within a block both saws
                 // advance by pitch alone, even if the pitch changes every sample.
                 const i32 delayed = !i && v.previousWidth && v.previousWidth != c.width
                     ? movingSaw(v.previousShifted, shifted, static_cast<opxy::i64>(step) + c.width - v.previousWidth)
                     : nextSaw(v.previousShifted, shifted, step);
-                sum -= c.pulse * delayed;
+                sum -= (pulseGain * delayed) >> 6;
             }
-            if (c.sub) sum += c.sub * nextSub(v.previousSub, v.subPhase, subStep, c.subWidth);
-            if (c.noise) sum += c.noise * noise(v);
+            if (subGain) sum += (subGain * nextSub(v.previousSub, v.subPhase, subStep, c.subWidth)) >> 6;
+            if (noiseGain) sum += (noiseGain * noise(v)) >> 6;
             const i32 mixed = limit(sum >> 7, -65535, 65535);
             const i32 lp = lowpass(v.resonant, v.first, mixed);
             const i32 y = lowpass(v.plain, v.second, lp);
@@ -394,11 +453,12 @@ inline void render(Voice& v, Shared& shared, u32, opxy::Output out, opxy::Parame
             out[i] = limit(y, -65536, 65535) * (gain16 >> 4);
         }
     }
+    v.mix = c.mix;
     // Preserve phase when a source fades back in; don't read an old delayed
     // edge from the last block in which that source was actually audible.
-    if (!c.sawAndPulse) v.previousSaw = saw(v.phase);
-    if (!c.pulse) v.previousShifted = saw(v.phase + c.width);
+    if (!v.mix.sawAndPulse) v.previousSaw = saw(v.phase);
+    if (!v.mix.pulse) v.previousShifted = saw(v.phase + c.width);
     v.previousWidth = c.width;
-    if (!c.sub) v.previousSub = subWave(v.subPhase, c.subWidth);
+    if (!v.mix.sub) v.previousSub = subWave(v.subPhase, c.subWidth);
 }
 }

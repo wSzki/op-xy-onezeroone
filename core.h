@@ -8,6 +8,7 @@ using opxy::i32;
 using opxy::u32;
 struct Integrators { i32 band, low; };
 struct Coefficients { i32 a1, a2, a3; };
+struct Mixer { i32 sawAndPulse, pulse, sub, noise; };
 enum Stage : u32 { stopped, attack, decay, sustain, release_stage, envelope_idle };
 
 // Oscillators and the glide itself belong to one voice.
@@ -17,7 +18,9 @@ struct Voice {
     i32 previousSaw, previousShifted, previousSub, noiseLow;
     Integrators resonant, plain;
     Coefficients first, second;
-    i32 envelope, smoothCut, smoothDamp, previousCut;
+    i32 envelope, cutLag, smoothCut, smoothDamp, previousCut;
+    i32 smoothAmount, smoothTrack;
+    Mixer mix;
     Stage stage;
     u32 inputPitch, soundingPitch;
     i32 glideOffset;  // Q16 semitones relative to the current input

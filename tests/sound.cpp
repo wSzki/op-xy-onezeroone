@@ -157,7 +157,11 @@ void widthBoundary(u32 shifted,u32 step,int from,int to,bool muted=false) {
     note.steps[0]=step; note.block(p,out);
     for (int i=0;i<frames;++i) {
         const long long move=note.steps[i]+(i?0LL:(from-to)*58928LL);
-        const i32 dry=127*(carrier.advance(note.steps[i])-offset.advance(move))>>7;
+        // Unmuting ramps the pulse gain across this block. Scale each saw
+        // product separately, with full static gain keeping the old output.
+        const i32 gain64=muted?127*(i+1):127*frames;
+        const i32 dry=(((gain64*carrier.advance(note.steps[i]))>>6)
+                      -((gain64*offset.advance(move))>>6))>>7;
         const i32 lp=onezeroone::dsp::lowpass(a,note.voice.first,std::max(-65535,std::min(65535,dry)));
         const i32 y=onezeroone::dsp::lowpass(b,note.voice.second,lp);
         const i32 expected=std::max(-65536,std::min(65535,y))*16384;
@@ -252,6 +256,46 @@ void resonance() {
         std::printf("Resonant saw: %.0f Hz peak, %+.1f dB over resonance off\n",hz,boost);
     }
     check(winners[1]>2*winners[0],"raising cutoff did not move the resonance up");
+}
+void cutoff_motion() {
+    // A5 crosses the filter knee around the 108/128 cutoff bucket. With zero
+    // resonance, all four positions below collapse to CC 108 in the old table.
+    const double hz=880.;
+    const double lowCut=(108.+.125)/128., highCut=(108.+.875)/128.;
+    Patch p;
+    const double positions[]={lowCut,(108.+.375)/128.,(108.+.625)/128.,highCut};
+    double level[4];
+    for (int i=0;i<4;++i) {
+        p.set(0,positions[i]);
+        level[i]=steady(render(p,hz,160),hz);
+        if (i) check(level[i]>level[i-1],"sub-CC cutoff positions in one bucket must brighten monotonically");
+    }
+    const double spread=db(level[3],level[0]);
+    check(spread>.5,"sub-CC cutoff sweep at zero resonance must have meaningful spread");
+
+    // Step both ways on a sustained note. Compare phase-matched windows
+    // during travel (20–40 ms) and after settling (130–150 ms).
+    constexpr int phaseBlocks=120, blocks=3*phaseBlocks;
+    p.set(0,lowCut); const Signal low=render(p,hz,blocks);
+    p.set(0,highCut); const Signal high=render(p,hz,blocks);
+    Signal moving(blocks*frames);
+    Note note(hz);
+    for (int b=0;b<blocks;++b) {
+        p.set(0,b/phaseBlocks==1?highCut:lowCut);
+        note.block(p,moving.data()+b*frames);
+    }
+    auto transition=[&](int block,const Signal& from,const Signal& to) {
+        const int start=block*frames;
+        auto levelAt=[&](const Signal& x,int ms) {
+            return line(x,hz,start+static_cast<int>(rate*ms/1000),static_cast<int>(rate*.02));
+        };
+        const double initial=levelAt(from,20), target=levelAt(to,20);
+        const double progress=(levelAt(moving,20)-initial)/(target-initial);
+        check(progress>.15 && progress<.85,"held cutoff jumped or stalled");
+        check(std::abs(db(levelAt(moving,130),levelAt(to,130)))<.1,"held cutoff did not settle");
+    };
+    transition(phaseBlocks,low,high);
+    transition(2*phaseBlocks,high,low);
 }
 // With Env Amt zero the paired render has the exact same oscillator and
 // filter signal. Measure only the gain, independent of the C2 phase.
@@ -590,5 +634,104 @@ void shared_glide() {
 
     std::printf("Shared Poly glide: staggered, tracks, simultaneous, near-target, sounding/order, release, destroy, zero Porta, invalid context, 16-bit wrap\n");
 }
+double meanSquare(const Signal& x,int start,int count) {
+    double sum=0.;
+    for (int i=start;i<start+count;++i) {
+        const double s=x[i]/2147483648.;
+        sum+=s*s;
+    }
+    return sum/count;
 }
-int main() { sources();widthEdges();width();envelope_and_tracking();resonance();vca();glide();lifecycle();shared_glide(); }
+void mixer_motion() {
+    // Two cycles per block keep deterministic sources block-periodic and
+    // balanced across block halves while a held Gate note moves one layer.
+    // Repeated cycles average the noise energy over many identical ramps.
+    const double hz=rate*2./frames;
+    constexpr int start=60,cycle=8,cycles=16,blocks=start+cycle*cycles+8;
+    struct Source { unsigned slot; const char* name; double level; };
+    const Source sources[]={{6,"Saw",.5},{5,"Pulse",.5},{7,"Sub",.5},{3,"Noise",.25}};
+    Patch muted;
+    muted.set(6,0);
+    for (const auto& source : sources) {
+        const bool noise=source.slot==3;
+        Patch enabled=muted;
+        enabled.set(source.slot,source.level);
+        const Signal reference=render(enabled,hz,blocks);
+        Signal moving(frames*blocks); Note note(hz);
+        for (int b=0;b<blocks;++b) {
+            const int rel=b-start;
+            const bool active=rel>=0 && rel/cycle<cycles && rel%cycle<4;
+            note.block(active?enabled:muted,moving.data()+b*frames);
+        }
+        const double steady=meanSquare(reference,20*frames,(blocks-20)*frames);
+        double unmute=0.,mute=0.,upFirst=0.,upSecond=0.,downFirst=0.,downSecond=0.;
+        double held=0.,residual=0.;
+        for (int c=0;c<cycles;++c) {
+            const int s=(start+c*cycle)*frames;
+            const double uf=meanSquare(moving,s,frames/2);
+            const double us=meanSquare(moving,s+frames/2,frames/2);
+            const double df=meanSquare(moving,s+4*frames,frames/2);
+            const double ds=meanSquare(moving,s+4*frames+frames/2,frames/2);
+            upFirst+=uf; upSecond+=us; downFirst+=df; downSecond+=ds;
+            unmute+=(uf+us)*.5; mute+=(df+ds)*.5;
+            held+=.5*(meanSquare(moving,s+2*frames,frames)
+                      +meanSquare(moving,s+3*frames,frames));
+            residual+=.5*(meanSquare(moving,s+6*frames,frames)
+                          +meanSquare(moving,s+7*frames,frames));
+        }
+        const double gain=10.*std::log10(held/cycles/steady);
+        check(steady>1e-7 && std::abs(gain)<(noise?1.:.2),
+              "held source level did not reach its static gain");
+        check(residual/cycles<steady*1e-6
+              && meanSquare(moving,0,start*frames)<steady*1e-6
+              && meanSquare(moving,(start+cycles*cycle)*frames,8*frames)<steady*1e-6,
+              "muted source did not reach silence");
+        const double ratios[2]={unmute/cycles/steady,mute/cycles/steady};
+        check(upSecond>2.*upFirst && downFirst>2.*downSecond,
+              "mixer energy must rise on unmute and fall on mute");
+        // A linear amplitude ramp has one third the steady-state power.
+        const double lo=noise?.18:.22, hi=noise?.52:.46;
+        check(ratios[0]>lo && ratios[0]<hi && ratios[1]>lo && ratios[1]<hi,
+              "mixer transition did not spend one block on a linear ramp");
+        std::printf("%s mixer block ratios %.2f / %.2f (held %+.1f dB)\n",
+                    source.name,ratios[0],ratios[1],gain);
+    }
+}
+void modulation_motion(int control,const char* name) {
+    // Place the closed end near the filter knee, not in the fixed-point
+    // noise floor. Gate keeps the VCA out of the comparison.
+    const double hz=1760.;
+    Patch from;
+    from.set(0,.84);from.set(9,0);from.set(10,.25);
+    Patch to=from;
+    to.set(control,1);
+    constexpr int phaseBlocks=120,blocks=3*phaseBlocks;
+    const Signal a=render(from,hz,blocks),b=render(to,hz,blocks);
+    Signal moving(blocks*frames); Note note(hz);
+    for (int i=0;i<blocks;++i) note.block(i/phaseBlocks==1?to:from,moving.data()+i*frames);
+    const int window=static_cast<int>(rate*.01);
+    auto level=[&](const Signal& x,int start,int ms) {
+        return line(x,hz,start+static_cast<int>(rate*ms/1000),window);
+    };
+    const double low=level(a,phaseBlocks*frames,20), high=level(b,phaseBlocks*frames,20);
+    const double span=db(high,low);
+    check(low>.001 && span>20,"modulation test needs two resolved tones with clear contrast");
+    for (int n=1;n<=2;++n) {
+        const int start=n*phaseBlocks*frames;
+        const Signal& fromSignal=n==1?a:b;
+        const Signal& toSignal=n==1?b:a;
+        const double jump=db(level(toSignal,start,20),level(fromSignal,start,20));
+        const double progress=db(level(moving,start,2),level(fromSignal,start,2))/jump;
+        check(progress>.05 && progress<.9,
+              "held modulation jump did not start smoothly");
+        check(std::abs(db(level(moving,start,130),level(toSignal,start,130)))<.2,
+              "held modulation jump did not settle to its target");
+    }
+    std::printf("%s knob jump: %.1f dB static span\n",name,span);
+}
+}
+int main() {
+    sources();widthEdges();width();envelope_and_tracking();resonance();cutoff_motion();
+    mixer_motion();modulation_motion(2,"Env Amount");modulation_motion(13,"Key Track");
+    vca();glide();lifecycle();shared_glide();
+}

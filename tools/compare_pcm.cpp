@@ -38,6 +38,9 @@ void run(Sound sound, unsigned mode, bool env) {
         p[5] = word(.31); p[6] = word(.27); p[7] = word(.56);
         p[8] = word(.08); p[9] = word(.12); p[10] = word(.36); p[11] = 0;
     }
+    // Compare at the centres of the old CC buckets, where both engines
+    // use the same cutoff. Between them the older engine did not interpolate.
+    p[0] = (p[0] & 0x7f000000) + 0x00800000;
 
     onezeroone::Voice voice{};
     onezeroone::Shared shared{};
