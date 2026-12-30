@@ -1,6 +1,10 @@
 # OneZeroOne changelog
 
-## Experimental branch
+## 2026-12-31
+
+The owner confirmed playback on an OP-XY running OS 1.2.1. The README
+covers the controls, presets and glide. See the
+[developer checks](WORKLOG.md#developer-checks) for build and comparison commands.
 
 On held notes, Saw, Pulse, Sub and Noise now ramp between levels. Env Amount
 and Key Track move smoothly without slowing envelope attacks or pitch changes.
@@ -13,7 +17,7 @@ keep their saved values but can sound slightly different between steps.
 Porta now runs inside OneZeroOne on the unmodified SDK. In Poly, only the
 incoming note slides from a held note on the same track. Use Poly or Legato
 with stock portamento off. Sub Type selects the sub waveform. The old
-five-position Mode values are not compatible with this trial.
+five-position Mode values do not map to the three Sub Type positions.
 
 The Type switch has more space between waveforms and a dim red note bar
 underneath. All ten Porta scale marks remain visible around the dial.

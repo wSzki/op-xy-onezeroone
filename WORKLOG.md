@@ -1,5 +1,11 @@
 # OneZeroOne worklog
 
+## 2026-12-31
+
+### Hardware playback
+
+The owner confirmed OneZeroOne playback on a physical OP-XY running OS 1.2.1. The trio build kept OneZeroOne at `1597947` with profiling off. This confirms playback only; it makes no timing claim.
+
 ## 2026-12-30
 
 ### Held-note controls
@@ -112,3 +118,65 @@ Kept the artwork-only build separate before exchanging the Noise and Porta Time 
 The [pulse tests](tests/sound.cpp) matched the wide phase reference in all 10 BLEP cases. A move from one quarter to three quarters of a step produced no false correction. Fixed Width PCM matched the previous output bit for bit.
 
 The sibling `open-xy` SDK passed `test`, `preview` and `compile` for OneZeroOne. The private build with profiling off allocated 217,124 bytes and matched an independent rebuild. The package reports AUTO on control 4. Guest playback and hardware CPU remain unverified.
+
+## Developer checks
+
+### Build and audition
+
+Run these commands from the OneZeroOne repository root. Use Python 3.11+ with
+NumPy, Node 22.12+, a C++17 compiler and Clang with WebAssembly support.
+Use fresh output directories for each build.
+
+```sh
+SDK=../open-xy
+git clone --branch staging https://github.com/etcetc000/open-xy.git "$SDK"
+git -C "$SDK" checkout --detach ab8dcf001282f9b27643dcf0957b8df1103a9297
+PYTHONPATH="$SDK" python -B -m unittest discover -s tests -p 'test_*.py' -v
+python "$SDK/sdk.py" test --machine . --cxx clang++ --host-cxx c++
+python "$SDK/sdk.py" preview --machine . --out ../onezeroone-preview
+python "$SDK/tools/serve_harness.py" --preview ../onezeroone-preview
+```
+
+Open [the local preview](http://127.0.0.1:8917/) in Chromium. If the
+screen collapses above the controls, zoom out or use a taller window.
+Select **Press** to change pages and **Shift** to see the second row.
+Check Poly, Legato, pitch bends and step playback in emu-xy. The browser does not reproduce stock voice allocation. Stop the server with Ctrl+C.
+
+### Native module
+
+On Apple silicon or Windows x86-64, fetch the SDK's pinned Blackfin tools.
+On Linux x86-64, [build the tools](https://github.com/etcetc000/open-xy/blob/ab8dcf001282f9b27643dcf0957b8df1103a9297/docs/build.md#on-linux)
+instead of running `toolchain fetch`.
+
+```sh
+python "$SDK/sdk.py" toolchain fetch
+python "$SDK/sdk.py" compile --machine . --out ../onezeroone-module
+```
+
+This compiles a module without stock firmware. It does not install anything.
+To build firmware, follow the [SDK build guide](https://github.com/etcetc000/open-xy/blob/ab8dcf001282f9b27643dcf0957b8df1103a9297/docs/build.md)
+with your own OS and the previous collection layout. Keep firmware and project files private.
+
+### Compare the sound
+
+Run this in a full checkout with the same `SDK` as above. It compares the
+1.33 and 2.0 engines with glide bypassed and the same sub waveform, pitch, gate and noise inputs.
+The comparison uses the centres of the original cutoff steps. Between them,
+the new filter interpolates and the old one does not.
+Each render writes raw Q31 audio. A successful `cmp` prints nothing.
+
+```sh
+(
+  set -e
+  tmp=$(mktemp -d)
+  git archive --prefix=ref/ 9220341049a86142c6a0c46540f983c17a2fc432 | tar -xf - -C "$tmp"
+  c++ -std=c++17 -O2 -I"$tmp/ref" -I"$SDK/sdk/include" tools/compare_pcm.cpp -o "$tmp/v1"
+  c++ -std=c++17 -O2 -I. -I"$SDK/sdk/include" tools/compare_pcm.cpp -o "$tmp/v2"
+  "$tmp/v1" > "$tmp/v1.pcm"
+  "$tmp/v2" > "$tmp/v2.pcm"
+  cmp "$tmp/v1.pcm" "$tmp/v2.pcm"
+)
+```
+
+In [emu-xy](https://github.com/bagofwaffles/emu-xy), set Sustain to 100 and select Legato. Hold C, press G, then release G while holding C. Compare with a separated C and G, including a short gap during the release tail. Repeat with Porta at zero and then at 25%. Try the same intervals on overlapping and separated sequencer steps.
+These checks do not establish hardware timing.
