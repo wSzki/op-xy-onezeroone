@@ -3,7 +3,7 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 env:
-  OPEN_XY_REF: 9e0e340e488c3da9283ecd48598eb2064d7ba749
+  OPEN_XY_REF: ab8dcf001282f9b27643dcf0957b8df1103a9297
 jobs:
   machine:
     runs-on: ubuntu-24.04
