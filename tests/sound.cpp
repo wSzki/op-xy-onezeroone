@@ -23,7 +23,7 @@ struct Patch {
         word(1),0,0,0,           // cutoff, reso, env amt, noise
         0,0,word(.63),0,         // width, pulse, saw, sub
         0,word(.24),0,word(.18), // attack, decay, sustain, release
-        word(.5),0,word(.25),0,  // mode, key track, VCA, portamento
+        word(1./6),0,word(.25),0,  // mode, key track, VCA, portamento
     };
     void set(unsigned i,double x) { p[i]=word(x); }
 };
@@ -74,13 +74,8 @@ void sources() {
     const Signal changing=render(p,440,400,-1,true);
     check(steady(changing,440)>.04 && steady(changing,440)>10.*std::max(steady(changing,220),steady(changing,660)),"within-block pitch increments not followed");
     p.set(6,0);p.set(7,.5);double ratio[3];
-    const Signal square = render(p,440);
-    for (double priority : {.1, .3}) {
-        p.set(12,priority);
-        check(render(p,440)==square,"HI and LO must keep the minus-one square");
-    }
     for (int i=0;i<3;++i) {
-        p.set(12,(i+2.5)/5.);const Signal sub=render(p,440);const double f=i?110.:220.;
+        p.set(12,(i+.5)/3.);const Signal sub=render(p,440);const double f=i?110.:220.;
         const double h=steady(sub,f);check(h>.13 && steady(sub,f*.5)<h*.05,"incorrect sub octave");
         if (i==0) check(steady(sub,110)<h*.05,"minus-one sub has a lower fundamental");
         ratio[i]=db(steady(sub,2*f),h);
@@ -306,12 +301,31 @@ void vca() {
           "switching back to Gate must reopen smoothly to full dry level");
     std::printf("C2 Env/dry gain: attack %.3f, crest %.3f, sustain %.3f, 50 ms after release %.3f\n",early,peak,sustain,tail);
 }
+void glide() {
+    Patch p; p.set(15,.75);
+    Note note(220);
+    i32 out[frames];
+    note.block(p,out);
+    const u32 before=note.voice.phase;
+    std::fill_n(note.steps,frames,pitch(440));
+    note.block(p,out);
+    const u32 travel=note.voice.phase-before;
+    check(travel>pitch(220)*frames && travel<pitch(230)*frames,"held octave should start near the old pitch");
+    note.release(); note.block(p,out);
+    note.start(); note.block(p,out);
+    check(note.voice.phase==pitch(440)*frames,"new attack inherited glide from the release tail");
+    p.set(15,0);
+    std::fill_n(note.steps,frames,pitch(220));
+    const u32 old=note.voice.phase;
+    note.block(p,out);
+    check(note.voice.phase-old==pitch(220)*frames,"Porta zero did not bypass the glide");
+}
 void lifecycle() {
     Patch p; Note note(c2);
     i32 out[frames]; double peak=0.;
     for (unsigned b=0;b<700;++b) {
         p.set(0,(b%127)/126.);p.set(1,1);p.set(2,b%2);p.set(4,1);p.set(5,1);p.set(6,.9);p.set(7,1);
-        p.set(12,((b/16)%5+.5)/5.);p.set(3,.7);p.set(14,(b/11)%2?.75:.25);p.set(13,1);
+        p.set(12,((b/16)%3+.5)/3.);p.set(3,.7);p.set(14,(b/11)%2?.75:.25);p.set(13,1);
         if (b%91==80) note.release();
         if (b%91==0) note.start();
         for (int i=0;i<frames;++i) note.steps[i]=(b%6==0 ? 1u+(b+i)*123u : pitch(i<32?c2:6000.));
@@ -340,4 +354,4 @@ void lifecycle() {
     std::printf("Peak sweep %.6f FS; destroyed voice silent; clean retrigger\n",peak);
 }
 }
-int main() { sources();widthEdges();width();envelope_and_tracking();resonance();vca();lifecycle(); }
+int main() { sources();widthEdges();width();envelope_and_tracking();resonance();vca();glide();lifecycle(); }

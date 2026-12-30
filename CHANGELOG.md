@@ -1,5 +1,11 @@
 # OneZeroOne changelog
 
+## Experimental branch
+
+Porta now runs inside OneZeroOne on the unmodified SDK. Use Legato with
+stock portamento at zero. Mode selects the sub waveform only. The old
+five-position Mode values are not compatible with this trial.
+
 ## 2026-12-30
 
 OneZeroOne now uses the Open-XY 2.1 synth and screen APIs. The instrument

@@ -18,20 +18,19 @@
     {"id":"decay","label":"Decay","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"sustain","label":"Sustain","default":0,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"release","label":"Release","default":0.50,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
-    {"id":"mode","label":"Mode","default":0.5,"mapping":{"kind":"enum","labels":["HI","LO","-1 Sqr","-2 Sqr","-2 Pls"]},"display":"enum"},
+    {"id":"mode","label":"Mode","default":0.166667,"mapping":{"kind":"enum","labels":["-1 Sqr","-2 Sqr","-2 Pls"]},"display":"enum"},
     {"id":"key_trk","label":"Key Trk","default":0.75,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"},
     {"id":"vca","label":"VCA","default":0.75,"mapping":{"kind":"enum","labels":["Gate","Env"]},"display":"enum"},
     {"id":"portamento","label":"Porta","default":0.25,"mapping":{"kind":"linear","minimum":0,"maximum":1},"display":"percent"}
   ],
   "presets": {
-    "Sub Bass": {"cutoff":0.615,"reso":0.268,"env_amt":0.425,"portamento":0.125,"saw":0.733,"pulse":0,"sub":0.552,"width":0,"attack":0,"decay":0.237,"sustain":0.10,"release":0.18,"mode":0.5,"noise":0,"vca":0.25,"key_trk":0.14},
-    "PWM Lead": {"cutoff":0.929,"reso":0.189,"env_amt":0,"portamento":0.125,"saw":0,"pulse":0.851,"sub":0,"width":0.5,"attack":0,"decay":0.292,"sustain":0.79,"release":0.16,"mode":0.5,"noise":0,"vca":0.25,"key_trk":0},
-    "Res Sweep": {"cutoff":0.709,"reso":0.866,"env_amt":0.103,"portamento":0.125,"saw":0.866,"pulse":0,"sub":0,"width":0,"attack":0,"decay":0.355,"sustain":0.44,"release":0.24,"mode":0.5,"noise":0,"vca":0.75,"key_trk":0}
+    "Sub Bass": {"cutoff":0.615,"reso":0.268,"env_amt":0.425,"portamento":0.125,"saw":0.733,"pulse":0,"sub":0.552,"width":0,"attack":0,"decay":0.237,"sustain":0.10,"release":0.18,"mode":0.166667,"noise":0,"vca":0.25,"key_trk":0.14},
+    "PWM Lead": {"cutoff":0.929,"reso":0.189,"env_amt":0,"portamento":0.125,"saw":0,"pulse":0.851,"sub":0,"width":0.5,"attack":0,"decay":0.292,"sustain":0.79,"release":0.16,"mode":0.166667,"noise":0,"vca":0.25,"key_trk":0},
+    "Res Sweep": {"cutoff":0.709,"reso":0.866,"env_amt":0.103,"portamento":0.125,"saw":0.866,"pulse":0,"sub":0,"width":0,"attack":0,"decay":0.355,"sustain":0.44,"release":0.24,"mode":0.166667,"noise":0,"vca":0.75,"key_trk":0}
   },
   "resources": {
-    "voiceBytes":96,"voiceAlignment":4,"voiceCapacity":8,"sharedBytes":0,
+    "voiceBytes":108,"voiceAlignment":4,"voiceCapacity":8,"sharedBytes":0,
     "outputPeakQ31":1073741824,"releaseCallback":1,
-    "autoPortamento":16,"notePriority":13,
-    "display":{"stateBytes":20,"stateAlignment":4,"paths":0,"points":0,"nodes":54,"texts":16,"palette":2}
+    "display":{"stateBytes":20,"stateAlignment":4,"paths":0,"points":0,"nodes":52,"texts":16,"palette":2}
   }
 }

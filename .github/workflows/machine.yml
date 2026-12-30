@@ -3,7 +3,7 @@ on: [push, pull_request, workflow_dispatch]
 permissions:
   contents: read
 env:
-  OPEN_XY_REF: b47c8b6d6b38cb4312fbce81318e1762b180ef70
+  OPEN_XY_REF: c7c1f64c4cfa2803d5a7877c591c8a400192d60b
 jobs:
   machine:
     runs-on: ubuntu-24.04
@@ -13,7 +13,7 @@ jobs:
           path: machine
       - uses: actions/checkout@v7
         with:
-          repository: wSzki/open-xy
+          repository: etcetc000/open-xy
           ref: ${{ env.OPEN_XY_REF }}
           path: open-xy
       - uses: actions/setup-python@v7
@@ -38,7 +38,7 @@ jobs:
           path: machine
       - uses: actions/checkout@v7
         with:
-          repository: wSzki/open-xy
+          repository: etcetc000/open-xy
           ref: ${{ env.OPEN_XY_REF }}
           path: open-xy
       - uses: actions/setup-python@v7

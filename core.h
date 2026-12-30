@@ -18,6 +18,8 @@ struct Voice {
     Coefficients first, second;
     i32 envelope, smoothCut, smoothDamp, previousCut;
     Stage stage;
+    u32 inputPitch, soundingPitch;
+    i32 glideOffset;  // Q16 semitones relative to the current input
 };
 struct Shared {};
 }

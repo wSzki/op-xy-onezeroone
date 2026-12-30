@@ -2,6 +2,14 @@
 
 ## 2026-12-30
 
+### DSP-only glide experiment
+
+Use stock Legato and zero stock glide on upstream `c7c1f64c`. The synth sees
+the pitch stream and voice lifecycle, not the held-key stack. Use a pitch
+jump above 1/32 of the previous increment to distinguish a note change from
+slow modulation. Test hard bends separately: the signal is ambiguous.
+Mode is a three-choice waveform selector. Use disposable projects only.
+
 ### Open-XY 2.1 migration
 
 Reference: `9220341049a86142c6a0c46540f983c17a2fc432`. That revision

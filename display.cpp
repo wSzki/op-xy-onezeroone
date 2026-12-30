@@ -10,7 +10,7 @@ inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Fr
     using namespace opxy::draw;
     const char* const normal[8] = {"Cutoff", "Reso", "Env Amt", "Noise", "Width", "Pulse", "Saw", "Sub"};
     const char* const shifted[8] = {"Attack", "Decay", "Sustain", "Release", "Mode", "Key Track", "VCA", "Porta"};
-    const char* const modes[] = {"HI", "LO", "-1 Sqr", "-2 Sqr", "-2 Pls"};
+    const char* const modes[] = {"-1 Sqr", "-2 Sqr", "-2 Pls"};
     const auto slots = input.slots();
     const auto instrument = input.track().asInstrument();
     static constexpr ShiftRow empty{};
@@ -52,13 +52,9 @@ inline void display(DisplayState& state, const opxy::SynthScreenInput& input, Fr
         fader(35 + 3 * i, x[i], row.values[i]);
     }
 
-    // TYPE stays on the first square while PRIO selects the high or low key.
-    const opxy::i32 sub_y = 151 + 25 * static_cast<opxy::i32>(subType(selected));
+    const opxy::i32 sub_y = 90 + 55 * static_cast<opxy::i32>(selected);
     place(frame, 47, 134 * unit, sub_y * unit, unit, 0, Paint::keep);
     place(frame, 48, 134 * unit, sub_y * unit, unit, 0, Paint::keep);
-    const opxy::i32 priority_y = selected == High ? 90 : selected == Low ? 106 : 98;
-    place(frame, 52, 134 * unit, priority_y * unit, unit, 0, Paint::keep);
-    place(frame, 53, 134 * unit, priority_y * unit, unit, selected <= Low ? 0 : 1, Paint::fill_and_stroke);
     const opxy::i32 vca_y = vcaIsEnv(row.values[6]) ? 90 : 114;
     place(frame, 49, 337 * unit, vca_y * unit, unit, 0, Paint::keep);
     place(frame, 50, 337 * unit, vca_y * unit, unit, 0, Paint::keep);

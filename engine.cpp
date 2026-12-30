@@ -42,9 +42,9 @@ inline Patch controls(opxy::Parameters p) {
     c.s = (s + ((s * (127 - s) * 29) >> 12)) * (one / 127);
     c.r = table::releaseK[cc(p[11])];
     c.track = cc(p[13]) * 256 / 127;
-    const u32 sub = subType(mode(p[12]));
-    c.subShift = sub == 0 ? 1u : 2u;
-    c.subWidth = sub == 2 ? 0x40000000u : 0x80000000u;
+    const Mode sub = mode(p[12]);
+    c.subShift = sub == SquareDownOne ? 1u : 2u;
+    c.subWidth = sub == PulseDownTwo ? 0x40000000u : 0x80000000u;
     c.noise = cc(p[3]) * 6;
     c.vcaEnv = vcaIsEnv(p[14]);
     return c;
@@ -74,7 +74,7 @@ inline void tickEnvelope(Voice& v, const Patch& c) {
 
 // Semitones in Q8 relative to middle C. Interpolate log2 on a normalized
 // mantissa; powers of two differ by exactly twelve semitones, also on slides.
-inline i32 relativePitch(u32 step) {
+inline i32 logPitch(u32 step) {
     static const opxy::u16 semis[17] = {0,269,522,762,989,1205,1411,1608,1797,1978,2152,2319,2480,2636,2786,2931,3072};
     u32 normalized = step | 1u, leading = 0;
     if (!(normalized >> 16)) { normalized <<= 16; leading += 16; }
@@ -85,8 +85,57 @@ inline i32 relativePitch(u32 step) {
     const u32 mantissa = step << leading;
     const u32 i = (mantissa >> 27) & 15u, f = (mantissa >> 19) & 255u;
     const i32 partial = semis[i] + static_cast<i32>(((semis[i + 1] - semis[i]) * f) >> 8);
-    return limit(static_cast<i32>(31 - leading) * 3072 + partial - 75580, -60 * 256, 67 * 256);
+    return static_cast<i32>(31 - leading) * 3072 + partial - 75580;
 }
+inline i32 relativePitch(u32 step) {
+    return limit(logPitch(step), -60 * 256, 67 * 256);
+}
+
+// Stock Legato retunes a held voice. A fresh start always clears the previous
+// target, even when the old release is still audible. The API has no note ID:
+// small changes follow modulation directly; an abrupt bend can look like a key.
+inline u32 glideTarget(Voice& v, u32 pitch, i32 porta) {
+    const u32 previous = v.inputPitch;
+    v.inputPitch = pitch;
+    if (!porta || !previous || !pitch) {
+        v.glideOffset = 0;
+        return pitch;
+    }
+    const u32 change = pitch > previous ? pitch - previous : previous - pitch;
+    if (change > (previous >> 5) && v.stage != release_stage && v.stage != envelope_idle)
+        v.glideOffset = (logPitch(v.soundingPitch) - logPitch(pitch)) * 256;
+    if (!v.glideOffset) return pitch;
+
+    // Decay in log pitch, once per 64 frames: tau = 0.66 * Porta² seconds.
+    // Q16 fractions of the remaining interval traversed, at 1/32 knob steps.
+    static const i32 rate[] = {
+        65536,58640,28210,14506,8603,5645,3973,2943,2266,1797,1459,
+        1208,1017,867,749,653,574,509,454,407,368,334,304,278,256,
+        236,218,202,188,175,164,153,144
+    };
+    const u32 pos = static_cast<u32>(porta) >> 16;
+    const u32 n = pos >> 10;
+    const i32 alpha = rate[n] - (((rate[n] - rate[n + 1]) * static_cast<i32>(pos & 1023)) >> 10);
+    v.glideOffset -= static_cast<i32>((opxy::q31::wide(v.glideOffset, alpha) + 32768) >> 16);
+    if (v.glideOffset > -256 && v.glideOffset < 256) {
+        v.glideOffset = 0;
+        return pitch;
+    }
+    // Interpolate 2^(j/16) in Q29, then apply whole octaves separately.
+    static const i32 ratio[] = {
+        536870912,560640218,585461881,611382493,638450708,666717336,
+        696235434,727060411,759250125,792865000,827968132,864625413,
+        902905651,942880699,984625594,1028218693,1073741824
+    };
+    const i32 octaves = v.glideOffset / 12;
+    const u32 j = (static_cast<u32>(octaves) >> 12) & 15;
+    const i32 factor = ratio[j] + static_cast<i32>(
+        opxy::q31::wide(ratio[j + 1] - ratio[j], octaves & 4095) >> 12);
+    const i32 shift = octaves >> 16;
+    const u32 scaled = static_cast<u32>(opxy::q31::wide(static_cast<i32>(pitch >> 1), factor) >> 28);
+    return shift < 0 ? scaled >> -shift : scaled << shift;
+}
+
 inline i32 slew(i32 value, i32 target) {
     const i32 delta = target - value;
     return value + (delta > 0 ? (delta + 63) >> 6 : delta >> 6);
@@ -201,6 +250,8 @@ inline void initialize(Voice& v, Shared&, u32 owner) {
 }
 inline void start(Voice& v, Shared&, u32) {
     v.phase = v.subPhase = 0;
+    v.inputPitch = v.soundingPitch = 0;
+    v.glideOffset = 0;
     v.previousWidth = 0;  // no previous block; actual duty is always positive
     v.previousSaw = v.previousShifted = v.previousSub = v.noiseLow = 0;
     v.resonant.band = v.resonant.low = v.plain.band = v.plain.low = 0;
@@ -218,9 +269,29 @@ inline void render(Voice& v, Shared&, u32, opxy::Output out, opxy::Parameters pa
         return;
     }
     const Patch c = controls(params);
+    const u32 last = pitch[opxy::block_frames - 1];
+    const u32 previous = v.inputPitch;
+    const u32 end = glideTarget(v, last, params[15]);
+    const bool sliding = end != last;
+    const u32 from = v.soundingPitch;
+    v.soundingPitch = end;
+    const i32 slope = static_cast<i32>(end - from) >> 6;
+    // When stock interpolates a pitch jump, replace that ramp, not the
+    // modulation riding on it. A flat block needs no input correction.
+    const i32 inputSlope = static_cast<i32>(last - previous) >> 6;
+    const bool ramp = pitch[0] != last;
+    const auto stepAt = [&](u32 i) {
+        if (!sliding) return pitch[i];
+        const u32 left = opxy::block_frames - 1 - i;
+        const u32 source = last - (ramp ? left * static_cast<u32>(inputSlope) : 0);
+        const u32 base = end - left * static_cast<u32>(slope);
+        const i32 residual = static_cast<i32>(pitch[i] - source);
+        return residual < 0 && static_cast<u32>(-static_cast<opxy::i64>(residual)) > base
+            ? 0u : base + static_cast<u32>(residual);
+    };
     for (u32 block = 0; block < opxy::block_frames; block += 16) {
         tickEnvelope(v, c);
-        tickFilter(v, c, pitch[block]);
+        tickFilter(v, c, stepAt(block));
         const bool released = v.stage == release_stage || v.stage == envelope_idle;
         const i32 target = c.vcaEnv ? v.envelope >> 10 : (released ? 0 : unityGain);
         // Gate takes 128 samples (2.9 ms) end to end. The Env limit is above
@@ -230,7 +301,7 @@ inline void render(Voice& v, Shared&, u32, opxy::Output out, opxy::Parameters pa
         i32 gain16 = v.vcaGain * 16;
         v.vcaGain += delta;
         for (u32 i = block; i < block + 16; ++i) {
-            const u32 step = pitch[i], subStep = step >> c.subShift;
+            const u32 step = stepAt(i), subStep = step >> c.subShift;
             v.phase += step; v.subPhase += subStep;
             // Pulse = saw(ph) - saw(ph + width). Saw and pulse share the first BLEP.
             i32 sum = c.sawAndPulse ? c.sawAndPulse * nextSaw(v.previousSaw, v.phase, step) : 0;

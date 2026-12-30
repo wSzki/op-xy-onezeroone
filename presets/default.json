@@ -9,5 +9,5 @@
   "envelope": {"amp": {"attack": 0, "decay": 0, "release": 8192, "sustain": 32767}, "filter": {"attack": 0, "decay": 0, "release": 0, "sustain": 32767}},
   "fx": {"active": false, "params": [0, 0, 0, 0, 0, 32767, 0, 0], "type": "svf"},
   "lfo": {"active": false, "params": [0, 0, 0, 0, 0, 0, 0, 0], "type": "value"},
-  "regions": [{"model": "fm slap", "params": [9600, 19584, 6496, 400]}]
+  "regions": [{"model": "fm slap", "params": [9600, 3200, 6496, 400]}]
 }

@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "sdk": "^2.1",
+  "sdk": "^2.0",
   "kind": "synth",
   "presets": "presets",
   "description": "Saw, pulse, sub and noise through a four-pole low-pass. M1 page 1 exposes Noise for modulation. Shift + page 2 sets overlap-only glide with Porta."

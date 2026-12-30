@@ -104,15 +104,12 @@ int main() {
         assert(frame.nodes[node + 1].x == frame.nodes[node].x);
         assert(frame.nodes[node].y == y * unit && frame.nodes[node + 1].y == y * unit);
     };
-    const char* names[] = {"HI", "LO", "-1 Sqr", "-2 Sqr", "-2 Pls"};
-    const int type_y[] = {151, 151, 151, 176, 201};
-    const int prio_y[] = {90, 106, 98, 98, 98};
+    const char* names[] = {"-1 Sqr", "-2 Sqr", "-2 Pls"};
+    const int type_y[] = {90, 145, 200};
     panel.held = 1;
-    for (int i = 0; i < 5; ++i) {
-        const int value = (0x7fffffff / 5) * i + (0x7fffffff / 10);
+    for (int i = 0; i < 3; ++i) {
+        const int value = (0x7fffffff / 3) * i + (0x7fffffff / 6);
         check_switch(4, value, 47, type_y[i]);
-        check_switch(4, value, 52, prio_y[i]);
-        assert(frame.nodes[53].shade == (i < 2 ? 0u : 1u));
         page(1);
         assert(!std::strcmp(frame.header[0], names[i]));
     }

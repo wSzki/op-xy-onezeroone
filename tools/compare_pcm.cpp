@@ -24,10 +24,11 @@ void check(bool ok, const char* why) {
 
 void run(Sound sound, unsigned mode, bool env) {
     ++cases;
+    const i32 subMode = word((onezeroone::SquareDownOne + mode + .5) / (onezeroone::PulseDownTwo + 1.));
     // Default saw, in saved slot order. The SDK supplies pitch, not note events.
     i32 p[16] = {word(.33), word(.10), word(.75), 0, 0, 0, word(1), 0,
-                 0, word(.75), 0, word(.50), word((mode + .5) / 5), word(.75),
-                 env ? word(.75) : word(.25), word(.25)};
+                 0, word(.75), 0, word(.50), subMode, word(.75),
+                 env ? word(.75) : word(.25), 0};
     if (sound == PWM) {
         p[0] = word(.929); p[2] = 0; p[5] = word(.851); p[6] = 0; p[13] = 0;
     } else if (sound == Mix) {
@@ -85,9 +86,9 @@ void run(Sound sound, unsigned mode, bool env) {
 } // namespace
 
 int main() {
-    run(Saw, 2, true);
-    run(PWM, 2, false);
-    for (unsigned mode = 0; mode < 5; ++mode) {
+    run(Saw, 0, true);
+    run(PWM, 0, false);
+    for (unsigned mode = 0; mode < 3; ++mode) {
         run(Mix, mode, false);
         run(Mix, mode, true);
     }

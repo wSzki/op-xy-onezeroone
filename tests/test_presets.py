@@ -21,8 +21,6 @@ class NativePresets(unittest.TestCase):
                          ['cutoff', 'reso', 'env_amt', 'noise', 'width', 'pulse', 'saw', 'sub'])
         self.assertEqual([p['id'] for p in self.definition['shift']],
                          ['attack', 'decay', 'sustain', 'release', 'mode', 'key_trk', 'vca', 'portamento'])
-        self.assertEqual(self.definition['resources']['notePriority'], 13)
-        self.assertEqual(self.definition['resources']['autoPortamento'], 16)
 
     def test_picker_loads_the_same_main_and_shift_controls_as_the_workbench(self):
         patches = {'default': {}}
