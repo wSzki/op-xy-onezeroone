@@ -9,7 +9,7 @@
 </controls>
 
 <testing>
-- Use the unmodified `../open-xy` SDK pinned at `ab8dcf0` (workflow `OPEN_XY_REF`); no custom SDK or `notePriority`/`autoPortamento` resources.
+- Use the unmodified `../open-xy` SDK at the `OPEN_XY_REF` revision in `.github/workflows/machine.yml`; no custom SDK or `notePriority`/`autoPortamento` resources.
 - Run both the SDK host test and standalone Darwin `sdk.py compile` when changing fixed-point math. A firmware build with an authenticated `libgcc.a` can succeed where the standalone linker refuses `___muldi3` or `___clzsi2`.
 - Preserve the signed rounding of the filter envelope and the low-increment edge clamp. For arithmetic-only rewrites, compare raw pre-VCA samples across changing pitch, sub modes, note release and retrigger; a correctly pitched sine-like output alone misses rounding drift.
 - From the machine repo run `PYTHONPATH=../open-xy python3 -B -m unittest discover -s tests -p 'test_*.py' -v` to check native picker files against the workbench defaults and stock routing. `python3 ../open-xy/sdk.py test --machine .` also exercises display layer changes.
