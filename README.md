@@ -36,7 +36,7 @@ OneZeroOne starts with a single saw wave. For the full sound, press **Shift + tr
 
 **Start a fresh project if you used the old five-position Mode control.** Sub Type uses three different positions. Keep your original projects intact.
 
-OneZeroOne uses the Open-XY 2.0 synth API. See the [firmware build guide](https://github.com/etcetc000/open-xy/blob/ab8dcf001282f9b27643dcf0957b8df1103a9297/docs/build.md) or the [developer checks](WORKLOG.md#developer-checks).
+OneZeroOne uses the Open-XY 2.0 synth API. See the [firmware build guide](https://github.com/etcetc000/open-xy/blob/b5128e8345015b9403409c74d2222729d599264a/docs/build.md) or the [developer checks](WORKLOG.md#developer-checks).
 
 ## License
 

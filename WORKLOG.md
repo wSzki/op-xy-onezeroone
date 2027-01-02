@@ -138,7 +138,7 @@ Use fresh output directories for each build.
 ```sh
 SDK=../open-xy
 git clone --branch staging https://github.com/etcetc000/open-xy.git "$SDK"
-git -C "$SDK" checkout --detach ab8dcf001282f9b27643dcf0957b8df1103a9297
+git -C "$SDK" checkout --detach b5128e8345015b9403409c74d2222729d599264a
 PYTHONPATH="$SDK" python -B -m unittest discover -s tests -p 'test_*.py' -v
 python "$SDK/sdk.py" test --machine . --cxx clang++ --host-cxx c++
 python "$SDK/sdk.py" preview --machine . --out ../onezeroone-preview
@@ -153,7 +153,7 @@ Check Poly, Legato, pitch bends and step playback in emu-xy. The browser does no
 ### Native module
 
 On Apple silicon or Windows x86-64, fetch the SDK's pinned Blackfin tools.
-On Linux x86-64, [build the tools](https://github.com/etcetc000/open-xy/blob/ab8dcf001282f9b27643dcf0957b8df1103a9297/docs/build.md#on-linux)
+On Linux x86-64, [build the tools](https://github.com/etcetc000/open-xy/blob/b5128e8345015b9403409c74d2222729d599264a/docs/build.md#on-linux)
 instead of running `toolchain fetch`.
 
 ```sh
@@ -162,7 +162,7 @@ python "$SDK/sdk.py" compile --machine . --out ../onezeroone-module
 ```
 
 This compiles a module without stock firmware. It does not install anything.
-To build firmware, follow the [SDK build guide](https://github.com/etcetc000/open-xy/blob/ab8dcf001282f9b27643dcf0957b8df1103a9297/docs/build.md)
+To build firmware, follow the [SDK build guide](https://github.com/etcetc000/open-xy/blob/b5128e8345015b9403409c74d2222729d599264a/docs/build.md)
 with your own OS and the previous collection layout. Keep firmware and project files private.
 
 ### Compare the sound
